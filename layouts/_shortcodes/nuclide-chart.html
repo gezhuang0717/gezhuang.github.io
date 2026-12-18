@@ -35,6 +35,7 @@
 -}}
 {{- $t := index $L $k | default $en -}}
 {{- with hugo.Data.nuclide_chart_labels }}{{ $t = merge $t (index . "en") (index . $k | default dict) }}{{ end -}}
+<p><a href="{{ "oes/" | relURL }}">OES · AME2026 · σ / CSV / SVG</a> · Chart below uses the original 2020 evaluation.</p>
 <section class="zg-card nc" data-nuclide-chart data-src="{{ "data/nubase2020.json" | relURL }}" data-models="{{ "data/massmodels.json" | relURL }}" data-labels="{{ $t | jsonify }}">
   <h2>{{ $t.title }}</h2>
   <p class="zg-muted">{{ $t.note }} <span class="nc-count"></span></p>
@@ -85,4 +86,7 @@
   <div class="nc-ptable"></div>
 </section>
 <script defer src="{{ "js/zg-export.js" | relURL }}"></script>
-<script defer src="{{ "js/nuclide-chart.js" | relURL }}"></script>
+<script defer src="{{ "js/physics.js" | relURL }}?v=oes43"></script>
+<script defer src="{{ "js/ame-evaluated.js" | relURL }}?v=oes43"></script>
+<script defer src="{{ "js/mass-surface.js" | relURL }}?v=oes43"></script>
+<script defer src="{{ "js/nuclide-chart.js" | relURL }}?v=oes43"></script>

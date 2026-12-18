@@ -79,6 +79,13 @@
       const vp = derivedZN(Z, N + 2, s).vpn, vm = derivedZN(Z, N - 2, s).vpn;
       return (wig = out.vpn && vp && vm ? comb([1, out.vpn], [-0.5, vp], [-0.5, vm]) : null);
     } });
+    for(const name of Object.keys(window.ZGMassSurface.paper)){
+      Object.defineProperty(out,name,{get:()=>window.ZGMassSurface.evaluatePaper(name,Z,N,(z,n)=>{
+        const id=key(z,n),v=get(z,n);
+        if(!v)return null;
+        return window.ZGPhysics.primitive(s+':'+id,v.v,s==='ame'?M.get(id)?.[4]??null:null,v.est);
+      })});
+    }
     memo.set(k, out); return out;
   }
   /* ME(AME) − ME(model) for the chosen (or default FRDM) model */
@@ -128,6 +135,14 @@
     beta2: { label: T.m_beta2, need: true, v: r => { const v = MOD[modelKey()] && MOD[modelKey()].map.get(key(r[0], r[1])); return v ? v[1] / 1000 : null; }, lo: -0.3, hi: 0.4, div: true },
     dmod: { label: T.m_dmod, need: true, v: r => mv(dmod(r)), lo: -3, hi: 3, u: "MeV", div: true },
   };
+  const oes=window.ZGMassSurface.paper;
+  for(const [name,f] of Object.entries(oes))MODES[name]={label:f.label,v:r=>mv(D(r)[name]),lo:-3,hi:3,u:'MeV',div:true};
+  function equationHint(control){
+    const box=document.createElement('p');box.setAttribute('role','status');
+    (control.closest('label')||control).after(box);
+    function hint(){const f=oes[control.value];box.hidden=!f;box.textContent=f?f.formula+' · σ² = Σ(wᵢσᵢ)² · independent inputs':''}
+    control.addEventListener('change',hint);hint();
+  }
   const FILTERS = {
     all: [T.fl_all, () => true], meas: [T.fl_meas, r => r[3] != null && !r[5]], extr: [T.fl_extr, r => !!r[5]],
     d1: ["δm < 1 keV", r => r[4] != null && !r[5] && r[4] < 1], d10: ["δm < 10 keV", r => r[4] != null && !r[5] && r[4] < 10], d100: ["δm < 100 keV", r => r[4] != null && !r[5] && r[4] < 100],
@@ -335,6 +350,7 @@
     vpn: ["δVpn", d => d.vpn, "MeV"], wig: ["W = δVpn − ½[δVpn(N±2)]", d => d.wig, "MeV"],
     beta2: ["β₂ (model)", d => d.beta2, ""],
   };
+  for(const [name,f] of Object.entries(oes))PQ[name]=[f.label,d=>d[name],'MeV'];
   pq.innerHTML = Object.entries(PQ).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join("");
   pq.value = "s2n";
   function plotChain(r) {
@@ -347,7 +363,7 @@
     for (let c = Math.min(cfrom, cto); c <= Math.max(cfrom, cto) && c - Math.min(cfrom, cto) < 40; c++) {
       rows.filter(x => ch === "Z" ? x[0] === c : ch === "N" ? x[1] === c : x[0] + x[1] === c).forEach(x => {
         const v = q[1](derived(x), x), xv = ch === "Z" ? x[1] : x[0];
-        if (v && (xlo == null || xv >= xlo) && (xhi == null || xv <= xhi)) plotPts.push({ r: x, x: xv, y: v.v / 1000, e: v.e / 1000, est: v.est, g: c });
+        if (v && (xlo == null || xv >= xlo) && (xhi == null || xv <= xhi)) plotPts.push({ r: x, x: xv, y: v.v / 1000, e: v.e==null?null:v.e / 1000, est: v.est, g: c });
       });
     }
     plotPts.sort((a, b) => a.g - b.g || a.x - b.x);
@@ -410,6 +426,7 @@
     plotHover = plotPts.reduce((a, p) => Math.abs(p.x - xv) < Math.abs(a.x - xv) ? p : a, plotPts[0]); drawPlot();
   });
   pc.addEventListener("click", () => { if (plotHover) { pin = plotHover.r; zoomTo(pin); showCard(pin); } });
+  equationHint(pq);
   pq.onchange = () => { if (["beta2", "dmod"].includes(pq.value) && !Object.keys(MOD).length) loadModels().then(() => plotChain()); plotChain(); };
   root.querySelectorAll(".nc-prange input, [name=nc-lines], [name=nc-err]").forEach(el => el.addEventListener("input", () => plotChain()));
   const rgb = root.querySelector("[name=nc-range]"); if (rgb) rgb.addEventListener("change", () => { root.querySelector(".nc-prange-in").hidden = !rgb.checked;
@@ -453,10 +470,10 @@
   root.querySelector("[data-nc=ppng]").onclick = () => X.png(sc => { const o = document.createElement("canvas"); o.width = pc._cw * sc; o.height = pc._ch * sc; drawPlot(o.getContext("2d"), o.width, o.height, sc); return o; }, "chain-" + pq.value, 6);
   root.querySelector("[data-nc=pcsv]").onclick = () => {
     if ((plotPts.groups || []).length > 1) return X.csv(["chain (" + pchain.value + ")", "Z", "N", "A", "El", PQ[pq.value][0] + " (" + (PQ[pq.value][2] || "-") + ")", "uncertainty", "flag"],
-      plotPts.map(p => [p.g, p.r[0], p.r[1], p.r[0] + p.r[1], p.r[2], p.y.toFixed(6), p.e.toFixed(6), p.est ? "#" : ""]), "chains-" + pq.value);
+      plotPts.map(p => [p.g, p.r[0], p.r[1], p.r[0] + p.r[1], p.r[2], p.y.toFixed(6), (p.e==null?"":p.e.toFixed(6)), p.est ? "#" : ""]), "chains-" + pq.value);
     const mm = new Map(modPts.map(p => [p.x, p.y])), xsAll = [...new Set(plotPts.map(p => p.x).concat(modPts.map(p => p.x)))].sort((a, b) => a - b), pm = new Map(plotPts.map(p => [p.x, p]));
     X.csv(["x (" + (pchain.value === "Z" ? "N" : "Z") + ")", "El", PQ[pq.value][0] + " AME2020 (" + (PQ[pq.value][2] || "-") + ")", "uncertainty", "flag", ...(modPts.length ? [modPts.name] : [])],
-      xsAll.map(x => { const p = pm.get(x); return [x, p ? p.r[2] : "", p ? p.y.toFixed(6) : "", p ? p.e.toFixed(6) : "", p && p.est ? "#" : "", ...(modPts.length ? [mm.has(x) ? mm.get(x).toFixed(6) : ""] : [])]; }), "chain-" + pq.value + (modPts.length ? "-" + modelKey() : ""));
+      xsAll.map(x => { const p = pm.get(x); return [x, p ? p.r[2] : "", p ? p.y.toFixed(6) : "", p ? (p.e==null?"":p.e.toFixed(6)) : "", p && p.est ? "#" : "", ...(modPts.length ? [mm.has(x) ? mm.get(x).toFixed(6) : ""] : [])]; }), "chain-" + pq.value + (modPts.length ? "-" + modelKey() : ""));
   };
 
   /* ---------- events ---------- */
@@ -478,6 +495,7 @@
   root.querySelector("[data-nc=fit]").onclick = () => { pin = null; showCard(null); fit(); };
   root.querySelector("[data-nc=random]").onclick = () => { const p = rows.filter(pass), r = p[Math.floor(Math.random() * p.length)]; pin = r; zoomTo(r); showCard(r); plotChain(r); };
   sel.innerHTML = Object.entries(MODES).map(([k, m]) => `<option value="${k}">${m.label}</option>`).join("");
+  equationHint(sel);
   sel.onchange = () => { mode = sel.value; if (MODES[mode].need && !Object.keys(MOD).length) loadModels().then(() => { memo.clear(); drawLegend(); draw(); }); drawLegend(); draw(); };
   if (msel) msel.onchange = () => setSource(msel.value);
   if (ovl) ovl.addEventListener("change", e => { if (e.target.dataset.path && !Object.keys(PATHS).length) loadModels().then(draw); draw(); });

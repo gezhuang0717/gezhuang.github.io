@@ -261,7 +261,62 @@
  $('cov').checked=false;
  const get=(z,n)=>{const t=masses.get(z+','+n);return t&&(!t.est||$('est').checked)?t:null};
  function save(name,text){
-   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+   const a=document.createElement('a');a.href=URL.createObjectURL(text instanceof Blob?text:new Blob([text],{type:name.endsWith('.svg')?'image/svg+xml;charset=utf-8':'text/csv;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ }
+ // PDF keeps axes, data, error bars, symbols and ticks as vector objects.
+ // Rasterize only the multilingual title and legend to preserve local fonts.
+ function chartPDF(pts,X,Y,lim,anchor,title,legend){
+   const enc=new TextEncoder(),chunks=[],offset=[0];let size=0;
+   function write(v){const b=typeof v==='string'?enc.encode(v):v;chunks.push(b);size+=b.length}
+   function obj(n,body){offset[n]=size;write(n+' 0 obj\n'+body+'\nendobj\n')}
+   function stream(n,attr,bytes){
+     offset[n]=size;write(n+' 0 obj\n<< '+attr+' /Length '+bytes.length+' >>\nstream\n');
+     write(bytes);write('\nendstream\nendobj\n');
+   }
+   function banner(n,s){
+     const c=document.createElement('canvas');c.width=3850;c.height=125;
+     const ctx=c.getContext('2d');ctx.scale(5,5);ctx.fillStyle='white';ctx.fillRect(0,0,770,25);
+     ctx.fillStyle='#172e42';ctx.font='13px "DejaVu Sans", "Noto Sans CJK SC", "Noto Sans CJK JP", sans-serif';ctx.fillText(s,10,17,750);
+     const bytes=Uint8Array.from(atob(c.toDataURL('image/jpeg',.98).split(',')[1]),x=>x.charCodeAt(0));
+     stream(n,'/Type /XObject /Subtype /Image /Width 3850 /Height 125 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode',bytes);
+   }
+   write('%PDF-1.4\n');
+   obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+   obj(2,'<< /Type /Pages /Count 1 /Kids [3 0 R] >>');
+   obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 770 290] /Resources << /Font << /F1 4 0 R >> /XObject << /Top 5 0 R /Bottom 6 0 R >> >> /Contents 7 0 R >>');
+   obj(4,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+   banner(5,title);banner(6,legend);
+   let draw='q 770 0 0 25 0 265 cm /Top Do Q q 770 0 0 25 0 0 cm /Bottom Do Q\n0.4 0.52 0.6 RG 88 260 m 88 56 l 88 160 m 747 160 l S\n';
+   const tick=(x,y,n)=>{draw+='0 g BT /F1 12 Tf '+x+' '+y+' Td ('+n+') Tj ET\n'};
+   for(const v of [-lim,0,lim])tick(80-6.7*v.toFixed(1).length,286-Y(v),v.toFixed(1));
+   for(const [i,v,e] of pts){
+     const x=X(i),y=290-Y(v);
+     if(e!=null)draw+='0.2 0.28 0.33 RG '+x+' '+(290-Y(v-e))+' m '+x+' '+(290-Y(v+e))+' l S\n';
+     draw+='q 1 0 0 1 '+x+' '+y+' cm\n';
+     const circle='4 0 m 4 2.209 2.209 4 0 4 c -2.209 4 -4 2.209 -4 0 c -4 -2.209 -2.209 -4 0 -4 c 2.209 -4 4 -2.209 4 0 c ';
+     draw+=i%2?'0.71 0.29 0.1 rg 0 5 m 5 -4 l -5 -4 l h f\n':'0.08 0.36 0.58 rg '+circle+'f\n';
+     if(i===anchor)draw+='0.5 w 0.1 0.18 0.26 RG 2 0 0 2 0 0 cm '+circle+'S\n';
+     draw+='Q\n';
+     if((i-pts[0][0])%Math.max(1,Math.ceil((pts.at(-1)[0]-pts[0][0])/12))===0)tick(x-3.3*String(i).length,39,i);
+   }
+   stream(7,'',enc.encode(draw));
+   const start=size;
+   write('xref\n0 8\n0000000000 65535 f \n');
+   for(const pos of offset.slice(1))write(String(pos).padStart(10,'0')+' 00000 n \n');
+   write('trailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n');
+   return new Blob(chunks,{type:'application/pdf'});
+ }
+ async function chartPNG(svg,title,legend){
+   const image=new Image(),src=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+   try{
+     image.src=src;await image.decode();
+     const c=document.createElement('canvas');c.width=3080;c.height=1160;
+     const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(image,0,0,c.width,c.height);
+     ctx.scale(4,4);ctx.fillStyle='white';ctx.fillRect(0,0,770,25);ctx.fillRect(0,265,770,25);
+     ctx.fillStyle='#172e42';ctx.font='13px "DejaVu Sans", "Noto Sans CJK SC", "Noto Sans CJK JP", sans-serif';
+     ctx.fillText(title,10,17,750);ctx.fillText(legend,10,282,750);
+     return await new Promise((ok,fail)=>c.toBlob(b=>b?ok(b):fail(Error('PNG')),'image/png'));
+   }finally{URL.revokeObjectURL(src)}
  }
  function draw(){
    const key=$('q').value,f=key==='custom'?custom():S.paper[key],Z=$('z').valueAsNumber,N=$('n').valueAsNumber;
@@ -308,7 +363,7 @@
    if(!pts.length)return;
    const min=pts[0][0],max=pts.at(-1)[0],lim=Math.max(1,...pts.map(p=>Math.abs(p[1])+(p[2]??0)));
    const X=i=>95+640*(i-min)/Math.max(1,max-min),Y=v=>130-95*v/lim;
-   let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 770 290" font-family="sans-serif" font-size="13"><text x="10" y="16">'+title+' · keV · AME2026</text><path d="M88 30V234 M88 130H747" stroke="#718291"/>';
+   let svg='<svg xmlns="http://www.w3.org/2000/svg" width="770" height="290" viewBox="0 0 770 290" font-family="'+(lang==='zh'||lang==='ja'?'Noto Sans CJK SC, Noto Sans CJK JP, ':'')+'DejaVu Sans, sans-serif"  font-size="13"><text x="10" y="16">'+title+' · keV · AME2026</text><path d="M88 30V234 M88 130H747" stroke="#718291"/>';
    for(const y of [-lim,0,lim])svg+='<text x="82" text-anchor="end" y="'+(Y(y)+4)+'">'+y.toFixed(1)+'</text>';
    for(const [i,v,e] of pts){
      const a=X(i),b=Y(v);
@@ -316,15 +371,22 @@
      svg+='<g transform="translate('+a+' '+b+')"><title>'+i+' · '+v+' keV</title>'+(i%2?'<path d="M0 -5L5 4H-5Z" fill="#b64a19"/>':'<circle r="4" fill="#155c93"/>')+(i===x?'<circle r="8" fill="none" stroke="#172e42"/>':'')+'</g>';
      if((i-min)%Math.max(1,Math.ceil((max-min)/12))===0)svg+='<text text-anchor="middle" x="'+a+'" y="251">'+i+'</text>';
    }
-   $('plot').innerHTML=svg+'<text x="95" y="278">'+f.axis+' · '+trText(keys[37])+' = '+(useCov?'AMDC + ':'')+trText(keys[38])+' σ</text></svg>';
+   const legend=f.axis+' · '+trText(keys[37])+' = '+(useCov?'AMDC + ':'')+trText(keys[38])+' σ';
+   svg+='<text x="10" y="278">'+legend+'</text></svg>';
+   $('plot').innerHTML=svg;
+   $('pdf').onclick=()=>save(key+'.pdf',chartPDF(pts,X,Y,lim,x,title+' · keV · AME2026',legend));
+   $('png').onclick=async()=>{
+     try{save(key+'.png',await chartPNG(svg,title+' · keV · AME2026',legend))}
+     catch(e){$('exportStatus').textContent='PNG ⚠ '+e.message}
+   };
    $('save').onclick=()=>save(key+'.csv','anchor,value_keV,selected_sigma_keV,bound_keV,Z,N,extrapolated,diagonal_keV,AMDC_covered_over_total,mode,filter,edition,offsets_Z_N_w_before_parity\n'+pts.map(p=>[...p,key,'AME2026',f.terms.map(t=>t.join(' ')).join('|')].join(',')).join('\n'));
-   $('svg').onclick=()=>save(key+'.svg',$('plot').innerHTML);
+   $('svg').onclick=()=>save(key+'.svg',svg);
  }
  function update(){
-   for(const id of ['allResults','terms','value','effect','formula','error','plot','axis'])$(id).replaceChildren();
-   for(const id of ['save','svg'])$(id).disabled=true;
+   for(const id of ['exportStatus','allResults','terms','value','effect','formula','error','plot','axis'])$(id).replaceChildren();
+   for(const id of ['save','svg','png','pdf'])$(id).disabled=true;
    if(pending)return;
-   try{draw();if($('plot').firstChild)for(const id of ['save','svg'])$(id).disabled=false}
+   try{draw();if($('plot').firstChild)for(const id of ['save','svg','png','pdf'])$(id).disabled=false}
    catch(e){$('error').textContent=e.message}
  }
  document.addEventListener('input',async event=>{

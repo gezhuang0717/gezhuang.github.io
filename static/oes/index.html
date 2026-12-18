@@ -9,7 +9,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 #formula{white-space:pre-line;line-height:1.75;overflow-wrap:anywhere;background:#e5f4f3;padding:.7rem}#value{font-size:1.3rem;font-weight:bold}svg{width:100%;height:auto}small{color:#405970}
 </style>
 <main><nav><a href="?lang=en" lang="en">English</a> · <a href="?lang=zh" lang="zh">中文</a> · <a href="?lang=fi" lang="fi">Suomi</a> · <a href="?lang=de" lang="de">Deutsch</a> · <a href="?lang=ja" lang="ja">日本語</a> · <a href="?lang=fr" lang="fr">Français</a></nav><small>CoN_PT / AME2026 · keV</small><h1>Odd–even mass differences</h1>
-<a href="../">Home</a> · <span>Ground-state atomic mass excesses</span>
+<a href="../lab/">Chart of nuclides</a> · <a id="full-studio" href="https://gezhuang0717.github.io/lab/">Full 2D / 3D Studio</a> · <span>Ground-state atomic mass excesses</span>
 <div id="guide"></div>
 <section><label>Filter <select id="q"></select></label>
 <label>Z <input type="number" id="z" min="0" max="118" value="86"></label>
@@ -17,11 +17,11 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 <label><input type="checkbox" id="est"> Include # extrapolations</label>
 <label><input id="cov" type="checkbox"> Include AMDC covariance</label>
 <small id="status" role="status">Independent inputs</small>
-<div id="examples"></div>
+<div id="examples"></div><p><a id="ld-link" href="ld.html">LD5 / LD9 mass-fit laboratory</a> · <a id="figures-link" href="figures.html">Manuscript figure atlas</a></p>
 <p id="formula"></p><div id="value" role="status">Loading…</div><div id="error"></div>
 <details><summary>All 16 results · keV</summary><div style="overflow:auto"><table><thead><tr><th>Filter</th><th>Value</th><th>σ selected</th><th>σ diagonal</th><th>Bound</th><th>AMDC inputs</th></tr></thead><tbody id="allResults"></tbody></table></div></details>
 <small>Diagonal σ assumes independent inputs. The bound allows arbitrary correlations. Neither includes a microscopic model error.</small>
-<div style="overflow:auto"><table><thead><tr><th>Z</th><th>N</th><th>w</th><th>Atomic mass excess (keV)</th><th>σ (keV)</th><th>w × ME (keV)</th></tr></thead><tbody id="terms"></tbody></table></div>
+<div style="overflow:auto"><table><thead><tr><th>Z</th><th>N</th><th>w</th><th>Atomic mass excess (keV)</th><th>σ (keV)</th><th id="weighted-contribution">Weighted contribution (keV)</th></tr></thead><tbody id="terms"></tbody></table></div>
 <details><summary>Test a mass shift</summary>
 <label>Shift input row <input type="number" min="1" value="1" id="row"></label>
 <label>by keV <input type="number" value="1" id="shift"></label><p id="effect"></p>
@@ -32,5 +32,5 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 <section><h2 id="axis"></h2><div id="plot"></div>
 <p>Blue circles · even &nbsp; / &nbsp; orange triangles · odd. Vertical bars show the selected σ. Uncovered inputs are treated independently. Coordinates indicate anchors, including for half-step quantities.</p>
 <button id="save">Export chain CSV</button> <button id="png">PNG</button> <button id="pdf">PDF</button> <button id="svg">SVG</button> <span id="exportStatus" role="status"></span></section>
-<p id="source"></p></main>
-<script src="../js/physics.js?v=oes44"></script><script src="../js/ame-evaluated.js"></script><script src="../js/mass-surface.js?v=oes48"></script><script src="lab.js?v=oes48"></script></html>
+<p id="source"></p></main><script>(()=>{const a=document.getElementById("full-studio"),lang=new URLSearchParams(location.search).get("lang");const prefix={zh:"zh-hans/",fi:"fi/",de:"de/",ja:"ja/",fr:"fr/"}[lang]||"";a.href="https://gezhuang0717.github.io/"+prefix+"lab/";if(lang==="zh")a.textContent="完整二维 / 三维工作台";})();</script>
+<script src="../js/physics.js?v=oes44"></script><script src="../js/ame-evaluated.js"></script><script src="mass-surface.js?v=oes49"></script><script src="lab.js?v=oes49"></script></html>

@@ -225,6 +225,10 @@
      if(dictionary.has(key))el.data=' '+trText(key)+' ';
    }
  }
+ const weighted=document.getElementById('weighted-contribution');
+ if(weighted)weighted.textContent=({zh:'加权贡献（keV）',de:'Gewichteter Beitrag (keV)',fi:'Painotettu osuus (keV)',fr:'Contribution pondérée (keV)',ja:'重み付き寄与（keV）'})[lang]||'Weighted contribution (keV)';
+ const ldLink=document.getElementById('ld-link');if(ldLink){ldLink.href='ld.html?lang='+lang;ldLink.textContent=lang==='zh'?'LD5 / LD9 液滴质量拟合实验室':'LD5 / LD9 mass-fit laboratory';}
+ const figuresLink=document.getElementById('figures-link');if(figuresLink){figuresLink.href='figures.html?lang='+lang;figuresLink.textContent=lang==='zh'?'论文图集':'Manuscript figure atlas';}
  const guide=S.chooseGuide();
  if(guide)$('guide').append(guide);
  const data=await (await fetch('../data/ame2026.json')).json();
@@ -245,6 +249,7 @@
    const b=document.createElement('button');b.textContent=name+' '+n;b.onclick=()=>{$('z').value=z;$('n').value=n;$('q').value='oes_'+q+'_n';update()};
    $('examples').append(b,' ');
  }
+ $('examples').append(S.examplePicker(document,(r)=>{$('z').value=r.z;$('n').value=r.n;$('q').value=r.q;update()},['calculator'],r=>Object.hasOwn(S.paper,r.q)));
  function custom(){
    const cells=new Map();
    for(const line of $('custom').value.trim().split(/\n/)){
@@ -393,7 +398,7 @@
    if(event?.target===$('cov')){
      if($('cov').checked&&!P.covarianceReady()){
        pending=true;$('cov').disabled=true;$('status').textContent=trText('Checking AMDC matrix…');update();
-       const ok=await P.ensureCovariance('https://gezhuang0717.github.io/data/ame2026.json');
+       const ok=await P.ensureCovariance('../data/ame2026.json');
        pending=false;$('cov').disabled=false;
        if(!ok){$('cov').checked=false;$('status').textContent=trText('AMDC unavailable · diagonal only');P.setCovarianceEnabled(false);update();return}
      }

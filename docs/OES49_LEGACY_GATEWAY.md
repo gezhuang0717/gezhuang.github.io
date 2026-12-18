@@ -1,0 +1,4 @@
+# OES49.2 standalone legacy-site synchronization — 2026-12-18
+This legacy site predates the full nuclear-data Studio. The OES calculator and LD5/LD9 fitting laboratory use a private-to-page copy of the canonical mass-surface JavaScript, in static/oes/mass-surface.js, to avoid changing legacy chart behavior. Its physics.js, ame-evaluated.js, and data/ame2026.json are byte-identical to the canonical repository. All 52 manuscript figures are exact Git blobs copied from the canonical release. New language-aware links lead to the modern site's full Lab, where chain and 2D/3D plotting examples are available; legacy code is not represented as a native full Studio.
+Canonical: https://github.com/gezhuang0717/gezhuang0717.github.io/tree/dcf16eb55b6eefb6b48e895b172af612c956569e
+Deployment requires a successful GitHub Pages build and live browser verification.

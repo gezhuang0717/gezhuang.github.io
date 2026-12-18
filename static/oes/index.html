@@ -6,23 +6,23 @@ section{padding:1rem;margin:1rem 0;background:white;border:1px solid #d5dfe6;bor
 h1{font: bold 2rem Georgia;margin:.4rem 0}h2{font-size:1.05rem}button,select,input,textarea{font:inherit;border:1px solid #91a7b5;border-radius:6px;padding:.32rem;max-width:100%;box-sizing:border-box}
 button{color:white;background:#126360;cursor:pointer}label{max-width:calc(100% - 1rem);display:inline-block;margin:.35rem}input[type=number]{width:5rem}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #dae2e7;padding:.3rem}
-#formula{background:#e5f4f3;padding:.7rem}#value{font-size:1.3rem;font-weight:bold}svg{width:100%}small{color:#405970}
+#formula{white-space:pre-line;line-height:1.75;overflow-wrap:anywhere;background:#e5f4f3;padding:.7rem}#value{font-size:1.3rem;font-weight:bold}svg{width:100%}small{color:#405970}
 </style>
-<main><small>CoN_PT / AME2026 · keV</small><h1>Odd–even mass differences</h1>
-<a href="../">Home</a> · Ground-state atomic mass excesses / 原子基态质量过剩
+<main><nav style="float:right"><a href="?lang=en" lang="en">English</a> · <a href="?lang=zh" lang="zh">中文</a></nav><small>CoN_PT / AME2026 · keV</small><h1>Odd–even mass differences</h1>
+<a href="../">Home</a> · <span>Ground-state atomic mass excesses</span>
 <div id="guide"></div>
-<section><label>Filter / 滤波器 <select id="q"></select></label>
+<section><label>Filter <select id="q"></select></label>
 <label>Z <input type="number" id="z" min="0" max="118" value="86"></label>
 <label>N <input type="number" id="n" min="0" max="300" value="126"></label>
 <label><input type="checkbox" id="est"> Include # extrapolations</label>
-<label><input id="cov" type="checkbox"> Include AMDC covariance / 使用协方差</label>
+<label><input id="cov" type="checkbox"> Include AMDC covariance</label>
 <small id="status" role="status">Independent inputs</small>
 <div id="examples"></div>
 <p id="formula"></p><div id="value" role="status">Loading…</div><div id="error"></div>
-<details><summary>All 16 results · keV / 全部结果</summary><div style="overflow:auto"><table><thead><tr><th>Filter</th><th>Value</th><th>σ selected</th><th>σ diagonal</th><th>Bound</th><th>AMDC inputs</th></tr></thead><tbody id="allResults"></tbody></table></div></details>
-<small>Diagonal σ assumes independent inputs. The bound allows arbitrary correlations. Neither includes a microscopic model error. / 对角误差假定输入独立，上界允许任意相关性。</small>
-<div style="overflow:auto"><table><thead><tr><th>Z</th><th>N</th><th>w</th><th>ME</th><th>σ</th><th>w × ME</th></tr></thead><tbody id="terms"></tbody></table></div>
-<details><summary>Test a mass shift / 模拟质量变化</summary>
+<details><summary>All 16 results · keV</summary><div style="overflow:auto"><table><thead><tr><th>Filter</th><th>Value</th><th>σ selected</th><th>σ diagonal</th><th>Bound</th><th>AMDC inputs</th></tr></thead><tbody id="allResults"></tbody></table></div></details>
+<small>Diagonal σ assumes independent inputs. The bound allows arbitrary correlations. Neither includes a microscopic model error.</small>
+<div style="overflow:auto"><table><thead><tr><th>Z</th><th>N</th><th>w</th><th>Atomic mass excess (keV)</th><th>σ (keV)</th><th>w × ME (keV)</th></tr></thead><tbody id="terms"></tbody></table></div>
+<details><summary>Test a mass shift</summary>
 <label>Shift input row <input type="number" min="1" value="1" id="row"></label>
 <label>by keV <input type="number" value="1" id="shift"></label><p id="effect"></p>
 <label>Custom sum of mass excesses (one ΔZ ΔN weight per line)<br><textarea id="custom" rows="5">0 -1 0.5
@@ -33,4 +33,4 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 <p>Blue circles · even &nbsp; / &nbsp; orange triangles · odd. Vertical bars show the selected σ. Uncovered inputs are treated independently. Coordinates indicate anchors, including for half-step quantities.</p>
 <button id="save">Export chain CSV</button> <button id="svg">Save SVG</button></section>
 <p id="source"></p></main>
-<script src="../js/physics.js?v=oes44"></script><script src="../js/ame-evaluated.js"></script><script src="../js/mass-surface.js?v=oes45"></script><script src="lab.js?v=oes45"></script></html>
+<script src="../js/physics.js?v=oes44"></script><script src="../js/ame-evaluated.js"></script><script src="../js/mass-surface.js?v=oes46"></script><script src="lab.js?v=oes46"></script></html>

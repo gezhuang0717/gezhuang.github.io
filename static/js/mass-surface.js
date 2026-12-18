@@ -85,7 +85,52 @@
     "将 x 选在闭壳处，比较 x+2 与 x−2 的三点指标。中心项相消，因此较小的跨壳差也可与较大的壳隙并存。"
   ]
 };
-  const zh=host.document?.documentElement?.lang?.toLowerCase().startsWith('zh');
+  if(host.document?.documentElement && host.document.getElementById?.('allResults')){
+    const chosen=new URLSearchParams(host.location?.search||'').get('lang');
+    if(chosen==='zh'||chosen==='en')host.document.documentElement.lang=chosen;
+  }
+  const language=(host.document?.documentElement?.lang||'en').toLowerCase().split('-')[0];
+  const ui={
+    en:'Choosing a filter|Mass excesses used|Neutron filters|Proton filters|All 16 filters|Missing input|Independent σ|Upper bound|Off|Model|AMDC covariance|Unavailable|Covered inputs only|Independent inputs|Five-mass continuity check|OES measures odd–even staggering. Δ³ is the three-point indicator. ME denotes atomic mass excess in keV.|Published reaction uncertainties stay unchanged.',
+    zh:'如何选择质量滤波器|参与计算的质量过剩数|中子滤波器|质子滤波器|全部 16 个滤波器|缺少输入数据|独立输入下的 σ|误差上界|关闭|模型|AMDC 协方差|不可用|仅用于矩阵覆盖的输入|输入相互独立|五个连续质量的完整性检查|OES 表示奇偶交错，Δ³ 为三点指标。ME 表示原子质量过剩，单位为 keV。|已发表的反应不确定度保持不变。',
+    de:'Filter auswählen|Verwendete Massenexzesse|Neutronenfilter|Protonenfilter|Alle 16 Filter|Eingabe fehlt|σ bei Unabhängigkeit|Obergrenze|Aus|Modell|AMDC-Kovarianz|Nicht verfügbar|Nur erfasste Eingaben|Unabhängige Eingaben|Prüfung auf fünf aufeinanderfolgende Massen|OES bezeichnet die Gerade-Ungerade-Staffelung. Δ³ ist der Dreipunktindikator. ME steht für den atomaren Massenexzess in keV.|Publizierte Reaktionsunsicherheiten bleiben unverändert.',
+    fi:'Suodattimen valinta|Käytetyt massaylijäämät|Neutronisuodattimet|Protonisuodattimet|Kaikki 16 suodatinta|Lähtötieto puuttuu|σ riippumattomille arvoille|Yläraja|Pois|Malli|AMDC-kovarianssi|Ei käytettävissä|Vain matriisiin sisältyvät arvot|Riippumattomat arvot|Viiden peräkkäisen massan tarkistus|OES kuvaa parillisten ja parittomien ytimien vuorottelua. Δ³ on kolmen pisteen indikaattori. ME on atomin massaylijäämä yksikössä keV.|Julkaistut reaktioiden epävarmuudet eivät muutu.',
+    fr:'Choisir un filtre|Excès de masse utilisés|Filtres neutroniques|Filtres protoniques|Les 16 filtres|Donnée manquante|σ pour entrées indépendantes|Borne supérieure|Désactivée|Modèle|Covariance AMDC|Indisponible|Données couvertes uniquement|Entrées indépendantes|Contrôle de cinq masses consécutives|OES désigne l’alternance pair-impair. Δ³ est l’indicateur à trois points. ME désigne l’excès de masse atomique en keV.|Les incertitudes publiées des réactions restent inchangées.',
+    ja:'フィルターの選び方|計算に使う質量過剰の数|中性子フィルター|陽子フィルター|全16種類のフィルター|入力不足|独立とした場合のσ|上限|オフ|模型|AMDC 共分散|利用不可|行列に含まれる入力のみ|独立な入力|連続する5質量の確認|OES は奇偶効果、Δ³ は3点指標、ME は原子の質量過剰（keV）です。|公表された反応の不確かさは変わりません。'
+  };
+  const words=(ui[language]||ui.en).split('|');
+  const translations={
+    de:['Residuum der Zweineutronen-Separationsenergie|OES-Zuwachs bei gleicher Parität|Halbe Differenz der Schalenlücken|Paritätsgemittelter OES-Zuwachs|Paritätsgemittelte OES-Krümmung|OES-Kontrast zwischen Ketten|Änderung des OES-Kontrasts zwischen Ketten|OES-Differenz über den Schalenabschluss',
+        'Ein positiver Wert bedeutet, dass S₂ₙ über dem Mittel der Nachbarwerte liegt.|Vergleicht Δ³ bei x und x−2 mit gleicher Parität.|Misst die halbe Änderung der Schalenlücke bei x+½.|Mittelt die Zuwächse bei x und x+1.|Vergleicht die gemittelten Zuwächse bei x+5/2 und x+½.|Vergleicht Δ³ mit dem Mittel der beiden Nachbarketten.|Zeigt, wie sich der Kontrast von x−2 bis x ändert.|Vergleicht Δ³ beiderseits des Schalenabschlusses bei x±2.'],
+    fi:['Kahden neutronin erotusenergian jäännös|OES-muutos samalla pariteetilla|Kuoriaukkojen erotuksen puolikas|Pariteettikeskiarvoistettu OES-muutos|Pariteettikeskiarvoistettu OES-kaarevuus|Ketjujen välinen OES-kontrasti|Ketjujen välisen OES-kontrastin muutos|OES-ero kuorisulkeuman yli',
+        'Positiivinen arvo tarkoittaa, että S₂ₙ ylittää naapurien keskiarvon.|Vertaa saman pariteetin Δ³-arvoja kohdissa x ja x−2.|Mittaa puolet kuoriaukon muutoksesta kohdassa x+½.|Laskee muutosten keskiarvon kohdissa x ja x+1.|Vertaa keskimääräisiä muutoksia kohdissa x+5/2 ja x+½.|Vertaa arvoa Δ³ naapuriketjujen keskiarvoon.|Mittaa kontrastin muutosta kohdasta x−2 kohtaan x.|Vertaa arvoja Δ³ kuorisulkeuman eri puolilla kohdissa x±2.'],
+    fr:['Résidu de l’énergie de séparation de deux neutrons|Variation OES à parité identique|Demi-différence des écarts de couche|Variation OES moyennée sur les parités|Courbure OES moyennée sur les parités|Contraste OES entre chaînes|Variation du contraste OES entre chaînes|Différence OES de part et d’autre de la fermeture',
+        'Une valeur positive indique que S₂ₙ dépasse la moyenne des voisins.|Compare Δ³ en x et x−2 à parité identique.|Mesure la moitié de la variation de l’écart de couche en x+½.|Calcule la moyenne des variations en x et x+1.|Compare les variations moyennes en x+5/2 et x+½.|Compare Δ³ à la moyenne des deux chaînes voisines.|Mesure la variation du contraste entre x−2 et x.|Compare Δ³ de part et d’autre de la fermeture en x±2.'],
+    ja:['二中性子分離エネルギーの残差|同じ偶奇性での奇偶効果の増分|殻ギャップの差の半分|偶奇平均した奇偶効果の増分|偶奇平均した奇偶効果の曲率|隣接鎖との奇偶効果の差|隣接鎖との奇偶効果の差の変化|殻閉鎖をまたぐ奇偶効果の差',
+        '正の値は S₂ₙ が両隣の平均より大きいことを示します。|同じ偶奇性をもつ x と x−2 の Δ³ を比較します。|x+½ で殻ギャップの変化の半分を示します。|x と x+1 の増分を平均します。|x+5/2 と x+½ の平均増分を比較します。|Δ³ を隣接する二つの鎖の平均と比較します。|x−2 から x までの鎖間の差の変化を示します。|殻閉鎖の両側 x±2 で Δ³ を比較します。']
+  };
+  function axisText(s,n){
+    return s.replace(/(?<![a-zA-Z])x(?![a-zA-Z])/g,n?'N':'Z').replace(/(?<![a-zA-Z])y(?![a-zA-Z])/g,n?'Z':'N').replaceAll('ˣ',n?'ᴺ':'ᶻ');
+  }
+  function display(id,n){
+    const t=translations[language],i=Object.keys(choosing).indexOf(id);
+    return t?t.map(a=>{
+      let s=a.split('|')[i];
+      return n?s:s.replaceAll('S₂ₙ','S₂ₚ').replace('Zweineutronen','Zweiprotonen').replace('neutronin','protonin').replace('neutrons','protons').replace('中性子','陽子');
+    }):null;
+  }
+  function popup(values,model,physics,selected){
+    const fmt=v=>Number.isFinite(v)?String(v):'—';
+    const group=(n)=>'<h4 style="margin:.7em 0 .25em">'+words[n?2:3]+'</h4>'+Object.entries(paper).filter(([,f])=>f.axis===(n?'N':'Z')).map(([id,f])=>{
+      const t=values[id],c=t&&physics.covarianceCoverage(t);
+      const value=t?fmt(t.v)+(t.est?' #':'')+' ± '+fmt(t.e)+' keV':words[5];
+      return '<details data-filter="'+id+'" '+(id===selected?'open':'')+' style="padding:.45em 0;border-bottom:1px solid #8899aa55"><summary style="cursor:pointer"><b>'+f.label+'</b><br><span style="font-variant-numeric:tabular-nums">'+value+'</span></summary>'+
+        '<div style="line-height:1.55;white-space:normal"><p>'+f.formula+'</p>'+f.explanation+'<p>'+f.inputs+'</p>'+
+        (t?words[6]+' = '+fmt(t.diagonal)+' keV<br>'+words[7]+' = '+fmt(t.bound)+' keV<br>AMDC · '+(c.active?c.covered+'/'+c.total:words[8]):'')+
+        (model?.[id]?'<br>'+words[9]+' = '+fmt(model[id].v)+' keV':'')+'</div></details>';
+    }).join('');
+    return '<details class="oes-all"><summary>'+words[4]+' · keV</summary><div style="max-height:48vh;overflow:auto;overflow-wrap:anywhere;white-space:normal;text-align:left">'+group(true)+group(false)+'</div></details>';
+  }
   function chooseGuide(){
     const doc=host.document;
     if(!doc?.createElement||!doc.createTextNode)return null;
@@ -93,18 +138,18 @@
     details.className='oes-guide';
     details.style.cssText='flex-basis:100%;max-width:100%;min-width:0;overflow-wrap:anywhere;line-height:1.55';
     const summary=doc.createElement('summary');
-    summary.textContent='Choosing a filter / 如何选择质量滤波器';
+    summary.textContent=words[0];
     summary.style.cursor='pointer';details.append(summary);
     const list=doc.createElement('div');
     list.style.cssText='max-height:52vh;overflow:auto;padding:.4rem .8rem';
     const intro=doc.createElement('p');
-    intro.textContent='OES = odd–even staggering / 奇偶交错.  Δ³ = three-point indicator / 三点指标.  n → x = N, y = Z.  p → x = Z, y = N.  ME = atomic mass excess / 原子质量过剩.';
+    intro.textContent=words[15];
     list.append(intro);
     for(const f of Object.values(paper)){
       const item=doc.createElement('details'),head=doc.createElement('summary');
-      head.textContent=f.symbol+' · '+f.en+' / '+f.zh;head.style.cursor='pointer';
+      head.textContent=f.label;head.style.cursor='pointer';
       item.append(head);
-      for(const line of [f.formula,f.explainEN,f.explainZH]){
+      for(const line of [f.formula,f.explanation,f.inputs]){
         const p=doc.createElement('p');p.textContent=line;item.append(p);
       }
       list.append(item);
@@ -117,10 +162,13 @@
     function add(id,label,formula,rows,parity=true){
       const key='oes_'+id+'_'+suffix;
       const [en,zhName,explainEN,explainZH]=choosing[id].map(t=>n?t:t.replaceAll('neutron','proton').replaceAll('中子','质子').replaceAll('₂ₙ','₂ₚ'));
-      const symbol=label+sub,explanation=zh?explainZH:explainEN;
+      const symbol=label+sub;
+      const [name,meaning]=display(id,n)||(language==='zh'?[zhName,explainZH]:[en,explainEN]);
+      const explanation=axisText(meaning,n);
       paper[key]={kind:'oes',axis,symbol,en,zh:zhName,explainEN,explainZH,explanation,
-        label:symbol+' · '+(zh?zhName:en),
-        formula:axis+' = x, '+other+' = y · '+formula+' · '+rows.length+' ME',
+        label:symbol+' · '+name,
+        formula:axisText(formula,n).replace(/(Rᴼᴱˢ|R|G|Ā|K|CΔ|C|T|Δ³)(?=\()/g,t=>(t==='G'?'Gᴼᴱˢ':t)+sub),
+        inputs:words[1]+' · '+rows.length,
         terms:rows.map(([x,y,w])=>n?[y,x,w]:[x,y,w]),
         neutronParity:n&&parity,protonParity:!n&&parity};
     }
@@ -132,6 +180,10 @@
     add('cd','CΔ','CΔ(x,y) = Δ³(x,y) − [Δ³(x,y−1)+Δ³(x,y+1)]/2',cross(d));
     add('c','C','C(x,y) = CΔ(x,y) − CΔ(x−2,y)',cross(r));
     add('t','T','T(x) = Δ³(x+2) − Δ³(x−2) = Rᴼᴱˢ(x) + Rᴼᴱˢ(x+2)',merge([r,1],[r,1,2]));
+  }
+  for(const [old,id] of [['RN','oes_r_n'],['RN_OES','oes_ro_n']]){
+    const f=paper[id];
+    Object.assign(filters[old],{label:f.label+' ('+words[14]+')',formula:f.formula,explanation:f.inputs+' · '+words[14]});
   }
   Object.assign(filters,paper);
   function evaluatePaper(name,Z,N,get){
@@ -247,7 +299,7 @@
     const next=samples.find(([index])=>index===last+1);
     return next&&Number.isFinite(next[1])&&next[1]<=0?last:null;
   }
-  const api={chooseGuide,paper,evaluatePaper,create,quantities,changes,dripBoundary,filters};
+  const api={words,popup,chooseGuide,paper,evaluatePaper,create,quantities,changes,dripBoundary,filters};
   host.ZGMassSurface=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

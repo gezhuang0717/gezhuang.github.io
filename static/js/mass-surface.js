@@ -87,7 +87,7 @@
 };
   if(host.document?.documentElement && host.document.getElementById?.('allResults')){
     const chosen=new URLSearchParams(host.location?.search||'').get('lang');
-    if(chosen==='zh'||chosen==='en')host.document.documentElement.lang=chosen;
+    if(['zh','en','fi','de','fr','ja'].includes(chosen))host.document.documentElement.lang=chosen;
   }
   const language=(host.document?.documentElement?.lang||'en').toLowerCase().split('-')[0];
   const ui={
@@ -130,6 +130,49 @@
         (model?.[id]?'<br>'+words[9]+' = '+fmt(model[id].v)+' keV':'')+'</div></details>';
     }).join('');
     return '<details class="oes-all"><summary>'+words[4]+' · keV</summary><div style="max-height:48vh;overflow:auto;overflow-wrap:anywhere;white-space:normal;text-align:left">'+group(true)+group(false)+'</div></details>';
+  }
+  function chainPanel(canvas,quantity,calculator,anchor){
+    const doc=host.document;
+    if(!canvas?.after||!doc?.createTextNode)return;
+    const box=doc.createElement('details'),head=doc.createElement('summary');
+    box.className='oes-chain';
+    box.style.cssText='padding:.65rem;margin:.5rem 0;border:1px solid #8799a566;border-radius:.5rem;max-width:100%;overflow-wrap:anywhere';
+    head.textContent='OES · '+words[4];head.style.cursor='pointer';box.append(head);
+    const buttons=new Map();
+    for(const axis of ['N','Z']){
+      const title=doc.createElement('strong'),grid=doc.createElement('div');
+      title.textContent=words[axis==='N'?2:3];
+      grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.3rem;margin:.4rem 0';
+      for(const [key,f] of Object.entries(paper)){
+        if(f.axis!==axis)continue;
+        const btn=doc.createElement('button');
+        btn.type='button';btn.dataset.oes=key;
+        btn.style.cssText='text-align:left;white-space:normal;height:auto;padding:.45em;line-height:1.35';
+        btn.textContent=f.label;btn.title=f.formula;
+        btn.onclick=()=>{quantity.value=key;quantity.dispatchEvent(new Event('change',{bubbles:true}));sync()};
+        buttons.set(key,btn);grid.append(btn);
+      }
+      box.append(title,grid);
+    }
+    const note=doc.createElement('p'),link=doc.createElement('a');
+    note.style.whiteSpace='pre-line';note.setAttribute('aria-live','polite');
+    link.textContent='OES · AME2026 · σ / CSV / SVG ↗';link.target='_blank';link.rel='noopener';
+    function sync(){
+      const f=paper[quantity.value];
+      for(const [key,b] of buttons){
+        const selected=key===quantity.value;
+        b.setAttribute('aria-pressed',String(selected));b.style.outline=selected?'2px solid currentColor':'';
+      }
+      note.textContent=f?[f.formula,f.explanation,f.inputs].join('\n'):words[15];
+      const url=new URL(calculator,doc.baseURI);
+      url.searchParams.set('lang',language);
+      if(f)url.searchParams.set('filter',quantity.value);
+      const r=anchor();
+      if(r){url.searchParams.set('z',r[0]);url.searchParams.set('n',r[1])}
+      link.href=url.href;
+    }
+    box.append(note,link);canvas.after(box);link.onclick=sync;
+    box.addEventListener('toggle',sync);quantity.addEventListener('change',sync);sync();
   }
   function chooseGuide(){
     const doc=host.document;
@@ -299,7 +342,7 @@
     const next=samples.find(([index])=>index===last+1);
     return next&&Number.isFinite(next[1])&&next[1]<=0?last:null;
   }
-  const api={words,popup,chooseGuide,paper,evaluatePaper,create,quantities,changes,dripBoundary,filters};
+  const api={chainPanel,words,popup,chooseGuide,paper,evaluatePaper,create,quantities,changes,dripBoundary,filters};
   host.ZGMassSurface=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

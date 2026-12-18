@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{max-width:1380px;margin:auto;padding:2vw 3vw;color:#163349;font:16px/1.5 system-ui}header,nav,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px}header{justify-content:space-between;font-weight:650;letter-spacing:.08em}h1{font-size:clamp(22px,3vw,34px);line-height:1.15;margin:18px 0 12px}button,select{font:inherit;color:inherit;background:white;border:1px solid #becdd6;border-radius:6px;padding:6px 11px;cursor:pointer}button:hover,button.active{color:white;background:#164566}#plots{display:grid;grid-template-columns:54% 46%;margin-top:12px}#a{height:565px}#b,#c{height:282px}#plots>*,#plots>div>*{min-width:0}footer{border-top:1px solid #c6d5de;padding-top:16px}a{color:#146392}p{margin:12px 0;color:#415c70}#cap{font-weight:550;color:#143d52}small{display:block;margin:10px 0} @media(max-width:850px){#plots{display:block}#a{height:420px}button,select{font-size:14px}body{padding:12px}}
 </style>
 <header>AME2026 &nbsp; / &nbsp; OES <button id="lang"></button></header><nav id="tabs"></nav><h1 id="title"></h1><nav><select id="mode" aria-label="3D"></select><select id="chain" aria-label="Z"></select><button id="reset"></button><button id="csv">CSV</button><button id="png">PNG</button><button id="link"></button></nav>
-<p id="cap"></p><div id="plots"><div id="a"></div><div><div id="b"></div><div id="c"></div></div></div><small id="note"></small><footer><a href="https://users.jyu.fi/~zgexy/CoN_PT/" id="jyu"></a></footer>
+<p id="cap"></p><div id="plots"><div id="a"></div><div><div id="b"></div><div id="c"></div></div></div><small id="note"></small><footer><a href="../lab/" id="jyu"></a></footer>
 <script>/**
 * plotly.js v4.1.1
 * Copyright 2012-2026, Plotly, Inc.
@@ -3628,11 +3628,17 @@ const data=[{"t": ["Shell signatures across the nuclear chart", "核素图上的
 let i=Math.max(0,Math.min(5,(parseInt(qs.get('fig'))||1)-1)),l=+(qs.get('lang')==='zh'),z=+qs.get('Z')||data[i].z;
 const t=(a,b)=>l?b:a,config={responsive:true,displaylogo:false,scrollZoom:false},blue='#1076a2',red='#c24426',ink='#15394f',scale=['#144778','#2885b4','#badcea','#f3f2ed','#f5c99e','#df693f','#90233a'].map((c,k)=>[k/6,c]);
 const defaults=['walls','mesh','scatter','chains','scatter','columns'],types=['walls','mesh','scatter','chains','columns'];
+const rampTable={"cividis":["#00224e","#434e6c","#7d7c78","#bcae6c","#fee838"],"inferno":["#000004","#57106e","#bc3754","#f98e09","#fcffa4"],"ocean":["#f7fcfd","#ccece6","#66c2a4","#238b8d","#084081"],"blues":["#f7fbff","#c6dbef","#6baed6","#2171b5","#08306b"],"amber":["#ffffe5","#fee391","#fec44f","#d95f0e","#662506"],"graphite":["#ffffff","#c7c7c7","#888888","#454545","#111111"],"navy-rust":["#144778","#2885b4","#badcea","#f3f2ed","#f5c99e","#df693f","#90233a"],"teal-clay":["#014636","#35978f","#f5f5f5","#df915d","#8c2d04"],"purple-green":["#40004b","#9970ab","#f7f7f7","#5aae61","#00441b"],"blue-red":["#053061","#4393c3","#f7f7f7","#d6604d","#67001f"],"violet-gold":["#542788","#998ec3","#f7f7f7","#f1a340","#b35806"],"indigo-lime":["#281151","#443983","#21918c","#5ec962","#e6f598"],"plasma":["#0d0887","#7e03a8","#cc4778","#f89540","#f0f921"],"viridis":["#440154","#3b528b","#21918c","#5ec962","#fde725"],"magma":["#000004","#51127c","#b73779","#fc8961","#fcfdbf"],"coolwarm":["#3b4cc0","#8db0fe","#dddddd","#f4987a","#b40426"],"plasma-reverse":["#f0f921","#f89540","#cc4778","#7e03a8","#0d0887"],"viridis-reverse":["#fde725","#5ec962","#21918c","#3b528b","#440154"],"cividis-reverse":["#fee838","#bcae6c","#7d7c78","#434e6c","#00224e"],"graphite-reverse":["#111111","#454545","#888888","#c7c7c7","#ffffff"],"navy-rust-reverse":["#90233a","#df693f","#f5c99e","#f3f2ed","#badcea","#2885b4","#144778"],"teal-clay-reverse":["#8c2d04","#df915d","#f5f5f5","#35978f","#014636"],"blue-red-reverse":["#67001f","#d6604d","#f7f7f7","#4393c3","#053061"],"purple-green-reverse":["#00441b","#5aae61","#f7f7f7","#9970ab","#40004b"]};
+const colours=document.createElement('select');colours.id='colour-ramp';colours.setAttribute('aria-label','Colour scale / 色标');
+colours.add(new Option('Original / 原始色标','original'));for(const key of Object.keys(rampTable))colours.add(new Option(key,key));
+if(Object.hasOwn(rampTable,qs.get('palette')))colours.value=qs.get('palette');
+el('mode').after(colours);colours.onchange=()=>draw();
 let mode=types.includes(qs.get('view'))?qs.get('view'):defaults[i];
 el('mode').onchange=e=>{mode=e.target.value;draw()};
-function url(){return location.pathname+'?fig='+(i+1)+'&lang='+['en','zh'][l]+'&Z='+z+'&view='+mode}
+function url(){return location.pathname+'?fig='+(i+1)+'&lang='+['en','zh'][l]+'&Z='+z+'&view='+mode+(colours.value==='original'?'':'&palette='+colours.value)}
 const common={font:{family:'Arial, sans-serif',color:ink},margin:{l:65,r:24,t:42,b:45},showlegend:false};
 function draw(){
+ const chosen=rampTable[colours.value],activeRamp=chosen?chosen.map((s,i)=>[i/(chosen.length-1),s]):scale;
  const d=data[i],r=d.data,Z=[...new Set(r.map(p=>p[1]))];if(!Z.includes(z))z=d.z;
  if(location.protocol.startsWith('http'))history.replaceState(null,'',url());
  document.documentElement.lang=l?'zh':'en';el('title').textContent=d.t[l];el('lang').textContent=t('中文','English');
@@ -3640,11 +3646,11 @@ function draw(){
  el('mode').replaceChildren(...types.map((v,j)=>new Option(t(['Three planes','Neighbour mesh','Points','Chains','Columns'],['三面投影','相邻网格','散点','同位素链','柱状图'])[j],v,false,v===mode)));
  el('chain').replaceChildren(...Z.map(v=>new Option('Z = '+v,v,false,v===z)));
  el('cap').textContent=d.c[l];el('reset').textContent=t('Reset view','重置视图');el('link').textContent=t('Share view','分享视图');
- el('jyu').textContent=t('University of Jyväskylä · Chart of Nuclides and Periodic Table','于韦斯屈莱大学 · 核素图与元素周期表');
+ el('jyu').textContent=t('Chart of Nuclides and Periodic Table','核素图与元素周期表');if(location.protocol==='file:')el('jyu').href='https://users.jyu.fi/~zgexy/CoN_PT/';
  el('note').textContent=t('Drag to rotate. Select a point to change the chain. Colour follows asinh(value / ','拖动旋转，点击数据点切换同位素链。颜色按 asinh(数值 / ')+d.w+'). '+t('Heights are linear. Error bars show ±1σ with diagonal mass propagation. Missing AMDC entries are excluded from the covariance panel.','高度为线性标度。误差棒表示对角近似下的 ±1σ。协方差图排除缺失项。')+'  n = '+r.length;
  const x=r.map(p=>p[0]),y=r.map(p=>p[1]),vals=r.map(p=>p[2]),tr=v=>Math.asinh(v/d.w),mx=Math.max(...vals.map(Math.abs)),ticks=[-mx,-d.w,0,d.w,mx],c=r.filter(p=>p[1]===z);
  let hover=r.map(p=>d.x+' = '+p[0]+' · Z = '+p[1]+'<br>'+d.label+' = '+p[2].toFixed(4)+' '+d.unit+'<br>AME2026 = '+p[3].toFixed(4)+' ± '+p[4].toFixed(4)+' keV<br>σ AMDC = '+(p[5]===null?t('unavailable','缺失'):p[5].toFixed(4)+' keV')+(i===1?'<br>LD9 = '+p[6].toFixed(4)+' keV':'')+(i===2?'<br>AME2020 = '+p[7].toFixed(4)+' ± '+p[8].toFixed(4)+' keV':''));
- let m={color:vals.map(tr),colorscale:scale,cmin:-tr(mx),cmax:tr(mx)},base={x,y,text:hover,hovertemplate:'%{text}<extra></extra>'};
+ let m={color:vals.map(tr),colorscale:activeRamp,cmin:-tr(mx),cmax:tr(mx)},base={x,y,text:hover,hovertemplate:'%{text}<extra></extra>'};
  const axis=s=>({title:{text:s},gridcolor:'#dce4ea',showbackground:false,zeroline:false});
  const layers=[],pt=(x,y,z)=>({type:'scatter3d',mode:'markers',x,y,z,marker:{...m,size:2,opacity:.22},hoverinfo:'skip'});
  if(mode==='walls'){
@@ -3662,7 +3668,7 @@ function draw(){
   }
  }
  if(mode==='columns'){
-  let obj={type:'mesh3d',x:[],y:[],z:[],i:[],j:[],k:[],intensity:[],colorscale:scale,cmin:-tr(mx),cmax:tr(mx),flatshading:true,hoverinfo:'skip'};
+  let obj={type:'mesh3d',x:[],y:[],z:[],i:[],j:[],k:[],intensity:[],colorscale:activeRamp,cmin:-tr(mx),cmax:tr(mx),flatshading:true,hoverinfo:'skip'};
   for(let [xx,yy,v] of r){
    let n=obj.x.length;
    for(let h of [Math.min(0,v),Math.max(0,v)])for(let [u,w] of [[-1,-1],[1,-1],[1,1],[-1,1]]){obj.x.push(xx+.34*u);obj.y.push(yy+.34*w);obj.z.push(h);obj.intensity.push(tr(v))}
@@ -3681,5 +3687,5 @@ function draw(){
 el('lang').onclick=()=>{l=1-l;draw()};el('chain').onchange=e=>{z=+e.target.value;draw()};el('reset').onclick=()=>{mode=defaults[i];z=data[i].z;draw()};
 el('csv').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['N_or_midpoint,Z,value_'+(i===4?'percent':'keV')+',AME26_keV,diag_keV,AMDC_keV,LD9_keV,AME20_keV,diag20_keV\n'+data[i].data.map(p=>p.join(',')).join('\n')]));a.download='OES_'+(i+1)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 el('png').onclick=async()=>{let cv=document.createElement('canvas');cv.width=2400;cv.height=1320;let ctx=cv.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,2400,1320);ctx.fillStyle=ink;ctx.font='bold 43px Arial';ctx.fillText(data[i].t[l],50,64);for(let id of ['a','b','c']){let im=new Image();im.src=await Plotly.toImage(id,{format:'png',width:1200,height:id==='a'?1120:560});await im.decode();ctx.drawImage(im,id==='a'?0:1200,id==='c'?650:90)}ctx.font='27px Arial';ctx.fillText(data[i].c[l],50,1270,2280);let a=document.createElement('a');a.href=cv.toDataURL();a.download='OES_'+(i+1)+'.png';a.click()};
-el('link').onclick=()=>prompt(t('Copy this link','复制链接'),location.protocol==='file:'?'?fig='+(i+1)+'&lang='+['en','zh'][l]+'&Z='+z+'&view='+mode:location.href);draw()
+el('link').onclick=()=>prompt(t('Copy this link','复制链接'),location.protocol==='file:'?'?fig='+(i+1)+'&lang='+['en','zh'][l]+'&Z='+z+'&view='+mode+(colours.value==='original'?'':'&palette='+colours.value):location.href);draw()
 </script></html>

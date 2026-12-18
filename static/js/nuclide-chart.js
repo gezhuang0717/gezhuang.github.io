@@ -327,6 +327,11 @@
       ${row(T.me, d.me ? (() => { const [a, b] = fmtU(d.me.v, d.me.e), h = d.me.est ? "#" : ""; return `${a}${h} ± ${b}${h} keV`; })() : "—")}
       ${row("B/A", fv(d.BEA, 4))}${row("Sₙ", fv(d.sn))}${row("S₂ₙ", fv(d.s2n))}${row("Sₚ", fv(d.sp))}${row("S₂ₚ", fv(d.s2p))}
       ${row("Q(β⁻)", fv(d.qbm))}${row("Q(EC)", fv(d.qec))}${row("Q(α)", fv(d.qa))}${row("δ₂ₙ", fv(d.d2n))}
+      ${typeof window!=='undefined'&&window.ZGMassSurface?.paper?'<tr><td colspan="2"><details class="oes-all"><summary>OES · 16 values / 全部数值 · keV</summary><div style="max-height:42vh;overflow:auto;overflow-wrap:anywhere">'+Object.entries(window.ZGMassSurface.paper).map(([id,f])=>{
+        const item=d[id],coverage=window.ZGPhysics.covarianceCoverage(item);
+        const info=item?item.v.toFixed(6)+(item.est?' #':'')+'<br>σ = '+(item.e??'—')+' · σ diag = '+(item.diagonal??'—')+' · bound = '+(item.bound??'—')+'<br>'+item.uncertainty_model+' · AMDC '+(coverage.active?coverage.covered+'/'+coverage.total:'off'):'— (missing input)';
+        return '<p><b>'+f.label+'</b><br>'+f.formula+'<br>'+info+(dm?.[id]?'<br>Model = '+dm[id].v+' keV':'')+'</p>';
+      }).join('')+'</div></details></td></tr>':''}
       ${row("Δₙ⁽³⁾ · Δₚ⁽³⁾", fv(d.d3n) + "<br>" + fv(d.d3p))}${row("δV<sub>pn</sub>", fv(d.vpn))}${row(T.wig, fv(d.wig))}
       ${dm ? `<tr class="nc-mrow"><th colspan="2">${MOD[src].name}</th></tr>${row(T.me, dm.me ? (dm.me.v / 1000).toFixed(3) + " MeV" : "—")}${row("ME(AME) − ME(" + T.model_short + ")", d.me && dm.me ? ((d.me.v - dm.me.v) / 1000).toFixed(3) + " MeV" : "—")}${row("Sₙ · S₂ₙ", fv(dm.sn, 3).replace(/ ± 0\.000/, "") + " · " + fv(dm.s2n, 3).replace(/ ± 0\.000/, ""))}${row("Sₚ · S₂ₚ", fv(dm.sp, 3).replace(/ ± 0\.000/, "") + " · " + fv(dm.s2p, 3).replace(/ ± 0\.000/, ""))}${row("β₂", dm.beta2 ? (dm.beta2.v / 1000).toFixed(3) : "—")}` : ""}
       ${row(T.disc, r[9] || "—")}

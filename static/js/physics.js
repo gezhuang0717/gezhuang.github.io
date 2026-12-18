@@ -33,7 +33,15 @@
   const numeric = x => typeof x === "number" && Number.isFinite(x);
   // AMDC lower triangle in (10^-9 u)^2, ordered by explicit AAAZZZi IDs.
   const matrixHash = 'eb39dd55d097d0af40326a4498f47b81a5c8c922c148f445495cf352e1e3c84d';
-  let matrix, matrixJob;
+  let matrix, matrixJob, useMatrix=true;
+  function setCovarianceEnabled(on){
+    useMatrix=Boolean(on);
+    return useMatrix&&!!matrix;
+  }
+  function covarianceCoverage(value){
+    const inputs=Object.keys(value?.terms||{});
+    return {total:inputs.length,covered:inputs.filter(id=>matrix?.index.has(id)).length,active:useMatrix&&!!matrix};
+  }
   async function installCovariance(bytes) {
     if (String.fromCharCode(...new Uint8Array(bytes,0,4)) !== 'AMC1') throw Error('Invalid covariance header');
     const stream = new Blob([bytes.slice(4)]).stream().pipeThrough(new DecompressionStream('deflate'));
@@ -64,7 +72,7 @@
     const covered=[];
     for (const [id,t] of Object.entries(p)) {
       if (!numeric(t.e)) return {e:null,uncertainty_model:'Missing input uncertainty'};
-      const i=matrix?.index.get(id);
+      const i=useMatrix?matrix?.index.get(id):undefined;
       if (i===undefined) {
         v+=(t.c*t.e)**2;
         if(t.e) independent=true;
@@ -433,6 +441,6 @@
       periodsUs: t2 && t2.nz > 0 && t2.np > 0 && t2.nm > 0 ? { axial: 1e6 / t2.nz, cyclotron: 1e6 / t2.np, magnetron: 1e6 / t2.nm } : null,
       keVperHz: t2 ? t2.keVperHz : t1 ? t1.keVperHz : null };
   }
-  const api = { ensureCovariance, installCovariance, covarianceReady:()=>!!matrix, C, FWHM, evaluationYear, evaluationLabel, evaluationSources, loadEvaluation, numeric, primitive, combine, constant, pairingIndicator, catalogue, load, frequency, penning, mrtof, calibration, conversion, tof, tofMean, tofShape, mixture, rng, gaussian, acquire, fitSingle, wrapPhase, phaseResolution, mathieuA0: MA0, mathieuB1: MB1, mathieuStable, mathieuParameters, rfqCutoffs, shortestPhaseTime, phaseTiming, phaseEnergyStep, trapCalibration, calibratedPenning, tofScale, doubleTrapCalibration, doubleTrapFrequencies };
+  const api = { setCovarianceEnabled,covarianceCoverage,ensureCovariance, installCovariance, covarianceReady:()=>!!matrix, C, FWHM, evaluationYear, evaluationLabel, evaluationSources, loadEvaluation, numeric, primitive, combine, constant, pairingIndicator, catalogue, load, frequency, penning, mrtof, calibration, conversion, tof, tofMean, tofShape, mixture, rng, gaussian, acquire, fitSingle, wrapPhase, phaseResolution, mathieuA0: MA0, mathieuB1: MB1, mathieuStable, mathieuParameters, rfqCutoffs, shortestPhaseTime, phaseTiming, phaseEnergyStep, trapCalibration, calibratedPenning, tofScale, doubleTrapCalibration, doubleTrapFrequencies };
   host.ZGPhysics = api; if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : window);

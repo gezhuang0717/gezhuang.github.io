@@ -14,8 +14,11 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 <label>Z <input type="number" id="z" min="0" max="118" value="86"></label>
 <label>N <input type="number" id="n" min="0" max="300" value="126"></label>
 <label><input type="checkbox" id="est"> Include # extrapolations</label>
+<label><input id="cov" type="checkbox"> Include AMDC covariance / 使用协方差</label>
+<small id="status" role="status">Independent inputs</small>
 <div id="examples"></div>
 <p id="formula"></p><div id="value" role="status">Loading…</div><div id="error"></div>
+<details><summary>All 16 results · keV / 全部结果</summary><div style="overflow:auto"><table><thead><tr><th>Filter</th><th>Value</th><th>σ selected</th><th>σ diagonal</th><th>Bound</th><th>AMDC inputs</th></tr></thead><tbody id="allResults"></tbody></table></div></details>
 <small>Diagonal σ assumes independent inputs. The bound allows arbitrary correlations. Neither includes a microscopic model error. / 对角误差假定输入独立，上界允许任意相关性。</small>
 <div style="overflow:auto"><table><thead><tr><th>Z</th><th>N</th><th>w</th><th>ME</th><th>σ</th><th>w × ME</th></tr></thead><tbody id="terms"></tbody></table></div>
 <details><summary>Test a mass shift / 模拟质量变化</summary>
@@ -26,7 +29,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 0 1 0.5</textarea></label>
 <p>Choose Custom to apply fixed weights. No automatic parity factor. Repeated inputs are merged.</p></details></section>
 <section><h2 id="axis"></h2><div id="plot"></div>
-<p>Blue circles · even &nbsp; / &nbsp; orange triangles · odd. Vertical bars show diagonal σ. Coordinates indicate anchors, including for half-step quantities.</p>
+<p>Blue circles · even &nbsp; / &nbsp; orange triangles · odd. Vertical bars show the selected σ. Uncovered inputs are treated independently. Coordinates indicate anchors, including for half-step quantities.</p>
 <button id="save">Export chain CSV</button> <button id="svg">Save SVG</button></section>
 <p id="source"></p></main>
-<script src="../js/physics.js"></script><script src="../js/ame-evaluated.js"></script><script src="../js/mass-surface.js"></script><script src="lab.js"></script></html>
+<script src="../js/physics.js?v=oes44"></script><script src="../js/ame-evaluated.js"></script><script src="../js/mass-surface.js"></script><script src="lab.js?v=oes44"></script></html>

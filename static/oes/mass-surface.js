@@ -123,8 +123,15 @@
       return n?s:s.replaceAll('S₂ₙ','S₂ₚ').replace('Zweineutronen','Zweiprotonen').replace('neutronin','protonin').replace('neutrons','protons').replace('中性子','陽子');
     }):null;
   }
+  // Display only: remove binary floating-point tails within four machine epsilons.
+  // Numerical calculations, raw evaluated inputs and CSV exports are unchanged.
+  function formatDisplay(v){
+    if(!Number.isFinite(v))return '—';
+    const short=Number(v.toPrecision(14));
+    return String(Math.abs(v-short)<=4*Number.EPSILON*Math.abs(v)?short:v);
+  }
   function popup(values,model,physics,selected){
-    const fmt=v=>Number.isFinite(v)?String(v):'—';
+    const fmt=formatDisplay;
     const group=(n)=>'<h4 style="margin:.7em 0 .25em">'+words[n?2:3]+'</h4>'+Object.entries(paper).filter(([,f])=>f.axis===(n?'N':'Z')).map(([id,f])=>{
       const t=values[id],c=t&&physics.covarianceCoverage(t);
       const value=t?fmt(t.v)+(t.est?' #':'')+' ± '+fmt(t.e)+' keV':words[5];
@@ -160,7 +167,7 @@
     }
     const note=doc.createElement('p'),link=doc.createElement('a');
     note.style.whiteSpace='pre-line';note.setAttribute('aria-live','polite');
-    link.textContent='OES · AME2026 · σ / CSV / SVG ↗';link.target='_blank';link.rel='noopener';
+    link.textContent='OES · AME2026 · σ / CSV / SVG / PNG / PDF ↗';link.target='_blank';link.rel='noopener';
     function sync(){
       const f=paper[quantity.value];
       for(const [key,b] of buttons){
@@ -391,7 +398,7 @@
     for(const view of views){const b=doc.createElement('button');b.type='button';b.textContent=labels[view][language==='zh'?1:0];b.disabled=true;select.addEventListener('change',()=>b.disabled=!select.value);b.onclick=async()=>{const r=manuscriptExamples.find(x=>x.id===select.value);if(!r)return;b.disabled=true;try{await apply(r,view);note.textContent=exampleLabel(r)+' · '+(language==='zh'?'已请求绘图，请核对图中有效点数及数据来源。':'Plot requested; check the visible count and source.');}catch(e){note.textContent=(language==='zh'?'未应用：':'Not applied: ')+e.message;}finally{b.disabled=!select.value;}};box.append(b,' ');}
     return box;
   }
-  const api={manuscriptExamples,manuscriptTitle,exampleLabel,examplePicker,chainPanel,words,popup,chooseGuide,paper,evaluatePaper,create,quantities,changes,dripBoundary,filters};
+  const api={formatDisplay,manuscriptExamples,manuscriptTitle,exampleLabel,examplePicker,chainPanel,words,popup,chooseGuide,paper,evaluatePaper,create,quantities,changes,dripBoundary,filters};
   host.ZGMassSurface=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

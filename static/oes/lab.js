@@ -227,8 +227,11 @@
  }
  const weighted=document.getElementById('weighted-contribution');
  if(weighted)weighted.textContent=({zh:'加权贡献（keV）',de:'Gewichteter Beitrag (keV)',fi:'Painotettu osuus (keV)',fr:'Contribution pondérée (keV)',ja:'重み付き寄与（keV）'})[lang]||'Weighted contribution (keV)';
- const ldLink=document.getElementById('ld-link');if(ldLink){ldLink.href='ld.html?lang='+lang;ldLink.textContent=lang==='zh'?'LD5 / LD9 液滴质量拟合实验室':'LD5 / LD9 mass-fit laboratory';}
- const figuresLink=document.getElementById('figures-link');if(figuresLink){figuresLink.href='figures.html?lang='+lang;figuresLink.textContent=lang==='zh'?'论文图集':'Manuscript figure atlas';}
+ // The destination pages currently have English and Chinese editions.
+ const edition=lang==='zh'?'zh':'en';
+ const pageNames={en:['LD5 / LD9 mass-fit laboratory','Manuscript figure atlas'],zh:['LD5 / LD9 液滴质量拟合实验室','论文图集'],fi:['LD5 / LD9 -massasovitus (EN)','Julkaisun kuvat (EN)'],de:['LD5 / LD9 Massenanpassung (EN)','Abbildungen des Manuskripts (EN)'],fr:['Ajustement des masses LD5 / LD9 (EN)','Figures du manuscrit (EN)'],ja:['LD5 / LD9 質量フィット (EN)','論文の図集 (EN)']};
+ const names=pageNames[lang]||pageNames.en;
+ for(const [id,path,label] of [['ld-link','ld.html',names[0]],['figures-link','figures.html',names[1]]]){const link=document.getElementById(id);if(link){link.href=path+'?lang='+edition;link.textContent=label;}}
  const guide=S.chooseGuide();
  if(guide)$('guide').append(guide);
  const data=await (await fetch('../data/ame2026.json')).json();
@@ -335,7 +338,7 @@
    }
    for(const [id,filter] of Object.entries(S.paper)){
      const t=S.evaluatePaper(id,Z,N,get),tr=$('allResults').insertRow();
-     for(const a of [filter.label,t?t.v.toFixed(6)+(t.est?' #':''):'—',t?.e,t?.diagonal,t?.bound,coverage(t)])tr.insertCell().textContent=a??'—';
+     for(const a of [filter.label,t?S.formatDisplay(t.v)+(t.est?' #':''):'—',S.formatDisplay(t?.e),S.formatDisplay(t?.diagonal),S.formatDisplay(t?.bound),coverage(t)])tr.insertCell().textContent=a??'—';
    }
    const calc=(z,n)=>{
      const sign=(f.neutronParity?n:f.protonParity?z:0)%2?-1:1;
@@ -347,12 +350,12 @@
      return {rows,value,bound,diag};
    };
    const {rows,value,bound,diag}=calc(Z,N);
-   $('value').textContent=value?value.v.toFixed(5)+' keV'+(value.est?' #':''):trText('Missing or excluded input');
-   $('error').textContent=bound==null?trText('Uncertainty unavailable'):S.words[6]+' = '+diag.toFixed(5)+' keV · σ ≤ '+bound.toFixed(5)+' keV · '+trText(keys[10])+' = '+(value.e??'—')+' keV · AMDC '+coverage(value);
+   $('value').textContent=value?S.formatDisplay(value.v)+' keV'+(value.est?' #':''):trText('Missing or excluded input');
+   $('error').textContent=bound==null?trText('Uncertainty unavailable'):S.words[6]+' = '+S.formatDisplay(diag)+' keV · σ ≤ '+S.formatDisplay(bound)+' keV · '+trText(keys[10])+' = '+S.formatDisplay(value.e)+' keV · AMDC '+coverage(value);
    $('terms').replaceChildren();
    for(const [z,n,w,t] of rows){
      const tr=$('terms').insertRow();
-     for(const s of [z,n,w,t?t.v+(t.est?' #':''):'—',t?.e??'—',t?String(t.v*w):'—'])tr.insertCell().textContent=s;
+     for(const s of [z,n,w,t?S.formatDisplay(t.v)+(t.est?' #':''):'—',S.formatDisplay(t?.e),t?S.formatDisplay(t.v*w):'—'])tr.insertCell().textContent=s;
    }
    const k=$('row').valueAsNumber-1,shift=$('shift').valueAsNumber;
    $('effect').textContent=rows[k]&&Number.isFinite(shift)&&value?'ΔF = '+rows[k][2]*shift+' keV ('+trText(keys[35])+')':trText('Select an available row');
@@ -373,7 +376,7 @@
    for(const [i,v,e] of pts){
      const a=X(i),b=Y(v);
      if(e!=null)svg+='<path stroke="#344754" d="M'+a+' '+Y(v-e)+'V'+Y(v+e)+'"/>';
-     svg+='<g transform="translate('+a+' '+b+')"><title>'+i+' · '+v+' keV</title>'+(i%2?'<path d="M0 -5L5 4H-5Z" fill="#b64a19"/>':'<circle r="4" fill="#155c93"/>')+(i===x?'<circle r="8" fill="none" stroke="#172e42"/>':'')+'</g>';
+     svg+='<g transform="translate('+a+' '+b+')"><title>'+i+' · '+S.formatDisplay(v)+' keV</title>'+(i%2?'<path d="M0 -5L5 4H-5Z" fill="#b64a19"/>':'<circle r="4" fill="#155c93"/>')+(i===x?'<circle r="8" fill="none" stroke="#172e42"/>':'')+'</g>';
      if((i-min)%Math.max(1,Math.ceil((max-min)/12))===0)svg+='<text text-anchor="middle" x="'+a+'" y="251">'+i+'</text>';
    }
    const legend=f.axis+' · '+trText(keys[37])+' = '+(useCov?'AMDC + ':'')+trText(keys[38])+' σ';

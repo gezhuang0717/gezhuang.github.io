@@ -1,0 +1,129 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Liquid-drop fits · LD5 & LD9</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:20px;font:16px/1.5 system-ui;color:#162e45;background:#f3f6f8}header,section,details{background:white;border:1px solid #d5e0e6;border-radius:14px;padding:18px;margin:12px auto}h1,h2,p{margin:4px 0 10px}h1{font-size:clamp(23px,4vw,36px)}small,label{font-size:14px;color:#425870}button,select,input{font:inherit;border:1px solid #92aab9;background:white;border-radius:7px;min-height:44px;padding:6px 11px;color:#143653;max-width:100%}button,select,summary{cursor:pointer}button:hover,button.primary{background:#005e63;color:white}summary,b,a{font-weight:650;color:#00656c}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}label>*{display:block}input{width:160px}canvas{width:100%;height:auto}.grid{display:grid;grid-template-columns:2fr 1fr;gap:14px}.grid section{margin:0;min-width:0}table{width:100%;font-size:14px;font-variant-numeric:tabular-nums;border-collapse:collapse}td,th{padding:5px;border-bottom:1px solid #e6ecef;text-align:right}td:first-child,th:first-child{text-align:left}output{display:block;font-weight:600;color:#005e63;margin:10px 0}output.bad{color:#a12722}@media(max-width:850px){.grid{grid-template-columns:1fr}body{padding:7px}section{padding:12px}}
+</style>
+<header><small>NUCLEAR MASSES　 /　 AME2026　 /　 <a href="./">OES</a></small>
+<h1>Liquid-drop fits · 液滴模型拟合</h1>
+<p>Compare the smooth binding trend with evaluated masses. Edit one ground state, then refit both models or keep their coefficients fixed.</p>
+<small>选择一个基态核素，修改质量过剩，再选择重新拟合或固定原参数。所有修改仅在当前页面生效。</small></header>
+<section><div class="row"><label>Nuclide · 核素<select id="nu"></select></label><label>ME (keV)<input id="me" type="number" step="any"></label><label>σ (keV)<input id="sigma" type="number" step="any" min="0"></label>
+<label>Method · 方法<select id="method"><option value="refit">Refit · 重新拟合</option><option value="fixed">Frozen · 固定参数</option></select></label>
+<button id="go" class="primary">Apply · 计算</button><button id="reset">Reset · 复原</button></div>
+<p id="source"></p><div class="row"><button id="sn">¹³²Sn +20 keV</button><button id="sm">¹⁵²Sm +30 keV</button><button id="gd">¹⁵⁴Gd −20 keV</button></div>
+<output id="report" role="status">Loading AME2026…</output>
+<small>Examples are hypothetical. One substitution at a time. Selecting a different nuclide restores the baseline. 示例为假设值，切换核素时恢复原始数据。</small></section>
+<div class="grid"><section><div class="row"><label>View · 视图<select id="view"><option value="chain">Isotopes · 同位素</option><option value="isotones">Isotones · 同中子素</option><option value="map">N × Z · 残差图</option><option value="space">3D · 三维残差</option></select></label><label>Map · 模型<select id="model"><option>LD9</option><option>LD5</option></select></label><label>3D angle · 角度<input type="range" min="-80" max="80" id="angle" value="-32"></label></div>
+<canvas id="plot" width="1500" height="960" aria-label="Mass residuals in MeV"></canvas>
+<p id="point"></p><div class="row"><button id="png">PNG</button><button id="csv">Masses + fits CSV</button><button id="coef">Coefficients CSV</button></div></section>
+<section><h2>Fit · 拟合</h2><table><thead><tr><th>MeV</th><th>LD5</th><th>LD9</th></tr></thead><tbody id="results"></tbody></table>
+<small>p is dimensionless. RMS describes the spread of model errors. It is not the experimental uncertainty. 均方根误差反映模型偏差，不能当作实验不确定度。</small></section></div>
+<details open><summary>How the fit works · 拟合原理</summary>
+<p>1. We use 2,592 AME2026 ground states with N,Z ≥ 8 and neither extrapolation flag set. Atomic mass excesses in keV give B = (Z ME<sub>H</sub> + N ME<sub>n</sub> − ME)/1000 in MeV. This atomic convention retains electronic contributions. A = N + Z, I = (N − Z)/A. P is +1 for even–even, −1 for odd–odd and 0 otherwise.</p>
+<p>2. Multiply each signed term below by its fitted coefficient and sum to obtain B<sub>fit</sub>. LD5 uses the first five terms. LD9 adds four smooth corrections. The pairing exponent p was fixed at ½ for LD5 and selected by ten proton-number blocks in AME2020 for LD9. This page holds both exponents fixed and refits the linear coefficients by equal-weight least squares with QR decomposition.</p>
+<p>3. Residual = ME<sub>input</sub> − ME<sub>fit</sub> = B<sub>fit</sub> − B<sub>input</sub> in MeV after conversion. A positive residual means the model overbinds. With frozen coefficients a +20 keV shift raises that residual by 0.020 MeV. Refitting distributes part of the change across nuclei. A localized residual may reflect shell effects, deformation or other missing physics. It alone cannot establish a shell closure.</p>
+<p>4. Input σ is retained in the CSV. Equal weights mean changing σ alone does not move the fit. Neither coefficient covariance nor whole-chain bootstrap intervals are calculated here. Shared mass inputs correlate filtered quantities. The paper’s R − LD9 applies a mass filter to residuals and differs from this unfiltered map.</p>
+<p>从 AME2026 中选取 N、Z 均不小于 8 且质量与不确定度均无外推标记的 2,592 个基态。按上式由原子质量过剩换算结合能，保留电子贡献。P 对偶偶、奇奇、奇质量数核分别为 +1、−1、0。LD5 取前五项，LD9 再加入四项。LD9 配对指数由 AME2020 按质子数分十组交叉验证选定。此处固定指数，采用等权最小二乘法求线性参数。</p>
+<p>残差为输入质量过剩减去模型质量过剩，正值表示模型过度束缚。固定参数时输入增加 20 keV，残差增大 0.020 MeV。重新拟合时其他核也会受影响。局部异常可能来自壳效应、形变或模型缺项。输入误差随表格导出，不用于加权。此页不计算参数协方差或整链重采样区间。论文中的 R − LD9 还需对残差施加质量滤波。</p>
+<div id="terms"></div><a href="https://amdc.impcas.ac.cn/web/masseval.html">AMDC · AME2026</a> · <a href="../data/ame2026.json">Input data</a></details>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), names=['Volume 体积','Surface 表面','Coulomb 库仑','Symmetry 对称','Pairing 配对','Surface symmetry 表面对称','Wigner 维格纳','Diffuseness 弥散','Curvature 曲率'],terms=['A','−A^(2/3)','−Z(Z−1)/A¹ᐟ³','−AI²','P/Aᵖ','A²ᐟ³I²','−|I|','Z²/A','−A^(1/3)'],ps=[.5,.364956041789];
+$('terms').innerHTML='<ol>'+terms.map((v,i)=>'<li>'+names[i]+'　'+v+'</li>').join('')+'</ol>';
+let data,H,neutron,base,fit,idx,edited,ready=false;
+function design({z,n,a},j){
+ const i=(n-z)/a,t=Math.cbrt(a);
+ return [a,-t*t,-z*(z-1)/t,-a*i*i,(1-z%2-n%2)*a**(-ps[j]),t*t*i*i,-Math.abs(i),z*z/a,-t].slice(0,j?9:5)
+}
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+function solve(X,y){
+ const q=[],r=[],b=[];
+ for(let k=0;k<X[0].length;k++){
+  const v=X.map(row=>row[k]);r[k]=[];
+  for(let pass=0;pass<2;pass++)for(let i=0;i<k;i++){
+   const h=dot(q[i],v);r[i][k]=(r[i][k]||0)+h;
+   for(let l=0;l<v.length;l++)v[l]-=h*q[i][l]
+  }
+  const norm=Math.sqrt(dot(v,v));if(!(norm>1e-10))throw Error('Rank deficient');
+  r[k][k]=norm;q.push(v.map(x=>x/norm));b.push(dot(q[k],y))
+ }
+ for(let i=b.length-1;i>=0;i--){for(let j=i+1;j<b.length;j++)b[i]-=r[i][j]*b[j];b[i]/=r[i][i]}
+ return b
+}
+function compute(frozen){
+ const y=data.map((d,i)=>(d.z*H+d.n*neutron-(i===idx?edited.m:d.m))/1000);
+ return ps.map((p,j)=>{
+  const X=data.map(d=>design(d,j)),b=frozen?base[j].b:solve(X,y),res=X.map((x,i)=>dot(x,b)-y[i]);
+  return {b,res,rms:Math.sqrt(dot(res,res)/res.length),mae:res.reduce((a,x)=>a+Math.abs(x),0)/res.length}
+ })
+}
+function select(){
+ idx=+$('nu').value;const d=data[idx];$('me').value=d.m;$('sigma').value=d.u;
+ $('source').textContent=d.name+' · Z = '+d.z+' · N = '+d.n+' · AME2026 ME = '+d.m+' ± '+d.u+' keV';apply()
+}
+function apply(){
+ const m=$('me').valueAsNumber,u=$('sigma').valueAsNumber;
+ if(!Number.isFinite(m)||!Number.isFinite(u)||u<0||Math.abs(m)>1e7||u>1e7)return stale('Check ME and σ ≥ 0 · 请检查输入');
+ edited={m,u,method:$('method').value};fit=compute(edited.method==='fixed');
+ const d=data[idx];$('report').className='';$('report').textContent=data.length+' nuclei · '+d.name+' · ΔME '+(m-d.m).toFixed(4)+' keV · '+edited.method;
+ $('results').innerHTML=['RMS','MAE','p',...names].map((n,k)=>'<tr><td>'+n+'</td>'+fit.map((f,j)=>'<td>'+((k===0?f.rms:k===1?f.mae:k===2?ps[j]:f.b[k-3])?.toFixed(6)??'—')+'</td>').join('')+'</tr>').join('');
+ $('point').textContent=d.name+' · '+fit.map((f,j)=>'LD'+(j?9:5)+' '+f.res[idx].toFixed(6)+' MeV (Δ '+((f.res[idx]-base[j].res[idx])*1000).toFixed(4)+' keV)').join(' · ');
+ ready=true;for(let k of ['png','csv','coef'])$(k).disabled=false;draw()
+}
+function stale(msg){ready=false;$('report').className='bad';$('report').textContent=msg;for(let k of ['png','csv','coef'])$(k).disabled=true}
+function draw(){
+ if(!ready)return;
+ const ctx=$('plot').getContext('2d'),d=data[idx],view=$('view').value,j=$('model').selectedIndex,f=fit[j],iso=view==='isotones',axis=iso?'z':'n',fixed=iso?'n':'z',chain=view==='chain'||iso;
+ ctx.setTransform(2,0,0,2,0,0);ctx.fillStyle='white';ctx.fillRect(0,0,750,480);
+ function label(s,x,y,col='#163755',size=16){ctx.fillStyle=col;ctx.font=size+'px system-ui';ctx.fillText(s,x,y)}
+ function line(x,y,a,b,c='#d9e3ea',width=1){ctx.strokeStyle=c;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.stroke()}
+ function point(x,y,c,r=4){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+ label((chain?(iso?'N = '+d.n:'Z = '+d.z):$('model').value)+'   ·   ME(input) − ME(fit)   /   MeV',24,31,'#143653',21);
+ label(d.name+'   '+edited.m+' ± '+edited.u+' keV   ·   '+edited.method+'   ·   AME2026 + ΔME '+(edited.m-d.m).toFixed(3)+' keV',24,58,'#506478',15);
+ const colors=['#a44b0c','#007780'];
+ if(chain){
+  const ids=data.map((v,i)=>i).filter(i=>data[i][fixed]===d[fixed]).sort((a,b)=>data[a][axis]-data[b][axis]);
+  const min=data[ids[0]][axis],max=data[ids.at(-1)][axis],L=Math.max(1,Math.ceil(Math.max(...ids.flatMap(i=>fit.map(k=>Math.abs(k.res[i]))))));
+  const x=i=>85+605*(data[i][axis]-min)/Math.max(1,max-min),y=v=>251-150*v/L;
+  for(let k=-2;k<=2;k++){const a=k*L/2;line(75,y(a),708,y(a),k?'#d9e3ea':'#738799');label(''+a,16,y(a)+6)}
+  line(x(idx),93,x(idx),410,'#828995');label(d.name,x(idx)-20,88);
+  ids.forEach((i,k)=>{if(k%Math.ceil(ids.length/11)===0)label(''+data[i][axis],x(i)-9,429)});
+  fit.forEach((m,t)=>{let prev;for(const i of ids){if(prev!=null&&data[i][axis]===data[prev][axis]+1)line(x(prev),y(m.res[prev]),x(i),y(m.res[i]),colors[t],2);point(x(i),y(m.res[i]),colors[t],i===idx?6:3);prev=i}label(t?'LD9':'LD5',570+t*65,31,colors[t],18)});
+  label(iso?'Proton number Z':'Neutron number N',305,462)
+ }else{
+  const a=+$('angle').value*Math.PI/180,L=Math.max(1,Math.ceil(Math.max(...f.res.map(Math.abs)))),space=view==='space';
+  function xy(n,z,v){let x=n/165,y=z/115;return space?[377+326*((x-.5)*Math.cos(a)-(y-.5)*Math.sin(a)),254+136*((x-.5)*Math.sin(a)+(y-.5)*Math.cos(a))-81*v/L]:[66+620*x,406-304*y]}
+  const pos=i=>xy(data[i].n,data[i].z,f.res[i]);
+  for(let [n,z,t] of [[160,0,'N'],[0,110,'Z']]){
+   const [x,y]=xy(n,z,0);line(...xy(0,0,0),x,y,'#486579');label(t,x+7,y-7);
+   for(let k=0;k<=1;k+=.25){const [u,v]=xy(n*k,z*k,0);if(k||n)label(''+Math.round(k*(n+z)),u-(n?10:29),v+(n?15:4),'#52657a',12)}
+  }
+  if(space){line(...xy(0,0,-L),...xy(0,0,L),'#52657a');label('+'+L,...xy(0,0,L))}
+  data.forEach((v,i)=>{let t=f.res[i]/L;point(...pos(i),'hsl('+(t>0?12:205)+' 78% '+(88-55*Math.abs(t))+'%)',space?3:2.4)});
+  const [x,y]=pos(idx);ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.strokeStyle='#071c35';ctx.lineWidth=2;ctx.stroke();label(d.name,x+10,y-8);label('−'+L+' MeV',195,463,'#12629b');label('0',370,463);label('+'+L+' MeV',478,463,'#bf4212')
+ }
+}
+function save(blob,name){if(!ready||!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='LD_'+data[idx].name+'_'+edited.method+'_'+name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+function csv(rows,name){save(new Blob([rows.map(r=>r.join(',')).join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}),name)}
+async function start(){
+ for(const el of document.querySelectorAll('button,input,select'))el.disabled=true;
+ const r=await fetch('../data/ame2026.json');if(!r.ok)throw Error('AME2026 HTTP '+r.status);
+ const a=(await r.json()).rows;
+ H=a.find(r=>r[0]===1&&r[1]===1)[3];neutron=a.find(r=>!r[0]&&r[1]===1)[3];
+ data=a.filter(([z,A,e,m,u,x,y])=>z>=8&&A-z>=8&&!x&&!y&&Number.isFinite(m)&&Number.isFinite(u)).map(([z,a,e,m,u])=>({z,n:a-z,a,name:a+e,m,u}));
+ idx=-1;base=compute(false);
+ if(data.length!==2592||!base.every((f,j)=>Math.abs(f.rms-[3.1782593062,2.4456974617][j])<1e-7))throw Error('AME2026 baseline mismatch. Check the input edition.');
+ data.forEach((d,i)=>$('nu').add(new Option(d.name+' · '+d.z+', '+d.n,i)));
+ $('nu').onchange=select;
+ for(let k of ['me','sigma','method'])$(k).oninput=()=>stale('Pending changes · click Apply / 请点击计算');
+ $('go').onclick=apply;$('reset').onclick=()=>{$('method').value='refit';select()};
+ for(let k of ['view','model','angle'])$(k).oninput=draw;
+ for(let [key,name,delta] of [['sn','132Sn',20],['sm','152Sm',30],['gd','154Gd',-20]])$(key).onclick=()=>{idx=data.findIndex(d=>d.name===name);$('nu').value=idx;select();$('me').value=data[idx].m+delta;apply()};
+ $('png').onclick=()=>{const v=$('view').value;const c=$('plot'),a=document.createElement('a');a.href=c.toDataURL();a.download='LD_'+data[idx].name+'_'+edited.method+'_'+v+'.png';a.click()};
+ $('csv').onclick=()=>csv([['Z','N','nuclide','AME2026_keV','AME_sigma_keV','input_keV','input_sigma_keV','method','LD5_ME_keV','LD9_ME_keV','res5_MeV','res9_MeV','delta5_keV','delta9_keV'],...data.map((d,i)=>{const m=i===idx?edited.m:d.m;return [d.z,d.n,d.name,d.m,d.u,m,i===idx?edited.u:d.u,edited.method,...fit.map(f=>m-f.res[i]*1000),...fit.map(f=>f.res[i]),...fit.map((f,j)=>(f.res[i]-base[j].res[i])*1000)]})],'residuals.csv');
+ $('coef').onclick=()=>csv([['model','p','n','rms_MeV','mae_MeV','method','nuclide','ME_keV','sigma_keV',...names.map(n=>n.split(/[^a-zA-Z ]/)[0].trim().replace(" ","_"))],...fit.map((f,j)=>[j?'LD9':'LD5',ps[j],data.length,f.rms,f.mae,edited.method,data[idx].name,edited.m,edited.u,...f.b,...Array(9-f.b.length).fill('')])],'coefficients.csv');
+ for(const el of document.querySelectorAll('button,input,select'))el.disabled=false;
+ $('nu').value=data.findIndex(d=>d.name==='132Sn');select()
+}
+start().catch(e=>stale(e.message))
+</script></html>

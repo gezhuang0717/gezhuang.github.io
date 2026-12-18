@@ -1,10 +1,12 @@
 'use strict';
 (async()=>{
  const $=id=>document.getElementById(id),P=window.ZGPhysics,S=window.ZGMassSurface;
+ const guide=S.chooseGuide();
+ if(guide)$('guide').append(guide);
  const data=await (await fetch('../data/ame2026.json')).json();
  $('source').textContent=data.source;
  const masses=new Map(data.rows.map(([z,a,el,v,e,est,se])=>[z+','+(a-z),P.primitive('AME2026:'+(z*1000+a-z),v,e,!!est,!!se)]));
- for(const [key,f] of Object.entries(S.paper))$('q').add(new Option(f.label,key));
+ for(const [key,f] of Object.entries(S.paper))$('q').add(new Option(f.label+' / '+f.zh,key));
  $('q').add(new Option('Custom · N','custom'));
  $('q').value='oes_t_n';
  for(const [name,z,n,q] of [['Ca',20,28,'k'],['Ni',28,50,'r'],['Zr',40,59,'ro'],['Sn',50,83,'ro'],['Te',52,82,'t'],['Pb',82,126,'t'],['Po',84,126,'t'],['Rn',86,126,'t']]){
@@ -33,7 +35,7 @@
    const key=$('q').value,f=key==='custom'?custom():S.paper[key],Z=$('z').valueAsNumber,N=$('n').valueAsNumber;
    if(![Z,N].every(Number.isInteger)||!$('z').validity.valid||!$('n').validity.valid)throw Error('Enter integer Z and N within range.');
    const proton=f.axis==='Z',x=proton?Z:N;
-   $('formula').textContent=f.formula;
+   $('formula').textContent=f.explainEN?[f.label+' / '+f.zh,f.formula,f.explainEN,f.explainZH].join(' · '):f.formula;
    const useCov=$('cov').checked&&P.covarianceReady();
    function coverage(t){
      const c=P.covarianceCoverage(t);
@@ -41,7 +43,7 @@
    }
    for(const [id,filter] of Object.entries(S.paper)){
      const t=S.evaluatePaper(id,Z,N,get),tr=$('allResults').insertRow();
-     for(const a of [filter.label,t?t.v.toFixed(6)+(t.est?' #':''):'—',t?.e,t?.diagonal,t?.bound,coverage(t)])tr.insertCell().textContent=a??'—';
+     for(const a of [filter.label+' / '+filter.zh,t?t.v.toFixed(6)+(t.est?' #':''):'—',t?.e,t?.diagonal,t?.bound,coverage(t)])tr.insertCell().textContent=a??'—';
    }
    const calc=(z,n)=>{
      const sign=(f.neutronParity?n:f.protonParity?z:0)%2?-1:1;
@@ -69,7 +71,7 @@
      const v=calc(z,n);
      if(v.value)pts.push([i,v.value.v,v.value.e,v.bound,z,n,+v.value.est,v.diag,coverage(v.value),useCov?'AMDC+independent-uncovered':'diagonal']);
    }
-   const title=key+' · '+(proton?'N = '+N:'Z = '+Z);
+   const title=(f.label||key)+' · '+(proton?'N = '+N:'Z = '+Z);
    $('axis').textContent=title+' · '+pts.length+' points';
    if(!pts.length)return;
    const min=pts[0][0],max=pts.at(-1)[0],lim=Math.max(1,...pts.map(p=>Math.abs(p[1])+(p[2]??0)));

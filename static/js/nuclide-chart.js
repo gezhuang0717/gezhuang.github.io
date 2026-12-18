@@ -136,11 +136,14 @@
     dmod: { label: T.m_dmod, need: true, v: r => mv(dmod(r)), lo: -3, hi: 3, u: "MeV", div: true },
   };
   const oes=window.ZGMassSurface.paper;
+  const guide=window.ZGMassSurface.chooseGuide();
+  if(guide)(sel.closest('label')||sel).after(guide);
   for(const [name,f] of Object.entries(oes))MODES[name]={label:f.label,v:r=>mv(D(r)[name]),lo:-3,hi:3,u:'MeV',div:true};
   function equationHint(control){
+    control.style.maxWidth="100%";control.style.minWidth="0";
     const box=document.createElement('p');box.setAttribute('role','status');
     (control.closest('label')||control).after(box);
-    function hint(){const f=oes[control.value];box.hidden=!f;box.textContent=f?f.formula+' · σ² = Σ(wᵢσᵢ)² · independent inputs':''}
+    function hint(){const f=oes[control.value];box.hidden=!f;box.textContent=f?f.label+' · '+f.formula+' · '+f.explanation+' · σ² = Σ(wᵢσᵢ)² · independent inputs':''}
     control.addEventListener('change',hint);hint();
   }
   const FILTERS = {
@@ -330,7 +333,7 @@
       ${typeof window!=='undefined'&&window.ZGMassSurface?.paper?'<tr><td colspan="2"><details class="oes-all"><summary>OES · 16 values / 全部数值 · keV</summary><div style="max-height:42vh;overflow:auto;overflow-wrap:anywhere">'+Object.entries(window.ZGMassSurface.paper).map(([id,f])=>{
         const item=d[id],coverage=window.ZGPhysics.covarianceCoverage(item);
         const info=item?item.v.toFixed(6)+(item.est?' #':'')+'<br>σ = '+(item.e??'—')+' · σ diag = '+(item.diagonal??'—')+' · bound = '+(item.bound??'—')+'<br>'+item.uncertainty_model+' · AMDC '+(coverage.active?coverage.covered+'/'+coverage.total:'off'):'— (missing input)';
-        return '<p><b>'+f.label+'</b><br>'+f.formula+'<br>'+info+(dm?.[id]?'<br>Model = '+dm[id].v+' keV':'')+'</p>';
+        return '<p><b>'+f.label+'</b><br>'+f.formula+'<br>'+f.explanation+'<br>'+info+(dm?.[id]?'<br>Model = '+dm[id].v+' keV':'')+'</p>';
       }).join('')+'</div></details></td></tr>':''}
       ${row("Δₙ⁽³⁾ · Δₚ⁽³⁾", fv(d.d3n) + "<br>" + fv(d.d3p))}${row("δV<sub>pn</sub>", fv(d.vpn))}${row(T.wig, fv(d.wig))}
       ${dm ? `<tr class="nc-mrow"><th colspan="2">${MOD[src].name}</th></tr>${row(T.me, dm.me ? (dm.me.v / 1000).toFixed(3) + " MeV" : "—")}${row("ME(AME) − ME(" + T.model_short + ")", d.me && dm.me ? ((d.me.v - dm.me.v) / 1000).toFixed(3) + " MeV" : "—")}${row("Sₙ · S₂ₙ", fv(dm.sn, 3).replace(/ ± 0\.000/, "") + " · " + fv(dm.s2n, 3).replace(/ ± 0\.000/, ""))}${row("Sₚ · S₂ₚ", fv(dm.sp, 3).replace(/ ± 0\.000/, "") + " · " + fv(dm.s2p, 3).replace(/ ± 0\.000/, ""))}${row("β₂", dm.beta2 ? (dm.beta2.v / 1000).toFixed(3) : "—")}` : ""}

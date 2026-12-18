@@ -35,24 +35,103 @@
   const d=[[-1,0,.5],[0,0,-1],[1,0,.5]];
   const cross=t=>merge([t,1],[t,-.5,0,-1],[t,-.5,0,1]);
   const avg=merge([r,.5],[r,-.5,1]);
+  const choosing={
+  "r": [
+    "Two-neutron separation-energy residual",
+    "双中子分离能残差",
+    "Use R to find a local bend in S₂ₙ. Positive means the central value lies above the midpoint of its neighbours. A quadratic mass background cancels.",
+    "用 R 定位双中子分离能的局部弯折。正值表示中心值高于两侧平均值。质量的二次背景相消。"
+  ],
+  "ro": [
+    "Same-parity OES increment",
+    "同奇偶性奇偶交错增量",
+    "Compare the three-point indicator at x and x−2. Positive means it increased. At odd x the sign reverses relative to R. Both pairing and mean-field structure can contribute.",
+    "比较 x 与 x−2 的三点指标。正值表示指标增大。x 为奇数时符号与 R 相反。配对和平均场均可产生贡献。"
+  ],
+  "k": [
+    "Shell-gap half-difference",
+    "双中子壳隙半差",
+    "Use K to track how the two-neutron shell gap changes between adjacent anchors. It suppresses constant alternating contributions. Read K at x+½. A large K alone does not establish a shell closure.",
+    "用 K 比较相邻锚点的双中子壳隙，抑制恒定交错项。位置为 x+½。仅凭较大的 K 不能确认闭壳。"
+  ],
+  "a": [
+    "Parity-averaged OES increment",
+    "奇偶平均交错增量",
+    "Average neighbouring same-parity increments at x and x+1. This reduces the effect of a slowly varying common residual. Read the result at x+½.",
+    "将 x 和 x+1 处的同奇偶性增量取平均，减弱缓慢变化的共同残差。结果位于 x+½。"
+  ],
+  "g": [
+    "Parity-averaged OES curvature",
+    "奇偶平均交错曲率",
+    "Compare the averaged increments at x+½ and x+5/2. A constant increment cancels. A positive value means the later increment is larger.",
+    "比较 x+½ 和 x+5/2 处的平均增量。恒定增量相消，正值表示后一个增量更大。"
+  ],
+  "cd": [
+    "Transverse OES contrast",
+    "跨链奇偶交错对比量",
+    "Compare the three-point indicator with the mean on both adjacent chains at fixed x. Negative values indicate a lower central indicator. Check transverse parity before interpreting quenching.",
+    "固定 x，将本链三点指标与两侧相邻链平均值比较。负值表示本链较低。讨论猝灭前应核对横向奇偶性。"
+  ],
+  "c": [
+    "Change in transverse OES contrast",
+    "跨链奇偶交错对比量的增量",
+    "Compare the transverse contrast at x and x−2. Positive means the contrast became more positive, even if it remains negative. Twelve masses contribute.",
+    "比较 x 与 x−2 处的跨链对比量。正值表示对比量上升，即使其本身仍为负。共有十二个质量参与。"
+  ],
+  "t": [
+    "Cross-shell OES difference",
+    "跨壳奇偶交错差",
+    "Place x at a shell closure to compare the three-point indicators at x+2 and x−2. The central indicator cancels, so a small difference can coexist with a large shell gap.",
+    "将 x 选在闭壳处，比较 x+2 与 x−2 的三点指标。中心项相消，因此较小的跨壳差也可与较大的壳隙并存。"
+  ]
+};
+  const zh=host.document?.documentElement?.lang?.toLowerCase().startsWith('zh');
+  function chooseGuide(){
+    const doc=host.document;
+    if(!doc?.createElement||!doc.createTextNode)return null;
+    const details=doc.createElement('details');
+    details.className='oes-guide';
+    details.style.cssText='flex-basis:100%;max-width:100%;min-width:0;overflow-wrap:anywhere;line-height:1.55';
+    const summary=doc.createElement('summary');
+    summary.textContent='Choosing a filter / 如何选择质量滤波器';
+    summary.style.cursor='pointer';details.append(summary);
+    const list=doc.createElement('div');
+    list.style.cssText='max-height:52vh;overflow:auto;padding:.4rem .8rem';
+    const intro=doc.createElement('p');
+    intro.textContent='OES = odd–even staggering / 奇偶交错.  Δ³ = three-point indicator / 三点指标.  n → x = N, y = Z.  p → x = Z, y = N.  ME = atomic mass excess / 原子质量过剩.';
+    list.append(intro);
+    for(const f of Object.values(paper)){
+      const item=doc.createElement('details'),head=doc.createElement('summary');
+      head.textContent=f.symbol+' · '+f.en+' / '+f.zh;head.style.cursor='pointer';
+      item.append(head);
+      for(const line of [f.formula,f.explainEN,f.explainZH]){
+        const p=doc.createElement('p');p.textContent=line;item.append(p);
+      }
+      list.append(item);
+    }
+    details.append(list);return details;
+  }
   const paper={};
   for(const [axis,sub,other] of [['N','ₙ','Z'],['Z','ₚ','N']]){
     const n=axis==='N', suffix=n?'n':'p';
-    function add(id,label,description,formula,rows,parity=true){
+    function add(id,label,formula,rows,parity=true){
       const key='oes_'+id+'_'+suffix;
-      paper[key]={kind:'oes',axis,label:label+sub+' · '+description,
+      const [en,zhName,explainEN,explainZH]=choosing[id].map(t=>n?t:t.replaceAll('neutron','proton').replaceAll('中子','质子').replaceAll('₂ₙ','₂ₚ'));
+      const symbol=label+sub,explanation=zh?explainZH:explainEN;
+      paper[key]={kind:'oes',axis,symbol,en,zh:zhName,explainEN,explainZH,explanation,
+        label:symbol+' · '+(zh?zhName:en),
         formula:axis+' = x, '+other+' = y · '+formula+' · '+rows.length+' ME',
         terms:rows.map(([x,y,w])=>n?[y,x,w]:[x,y,w]),
         neutronParity:n&&parity,protonParity:!n&&parity};
     }
-    add('r','R','Midpoint residual','R(x) = S₂'+sub+'(x) − [S₂'+sub+'(x−1)+S₂'+sub+'(x+1)]/2',r,false);
-    add('ro','Rᴼᴱˢ','OES increment','Rᴼᴱˢ(x) = (−1)ˣ R(x) = Δ³(x) − Δ³(x−2)',r);
-    add('k','K','Shell curvature','K(x+½) = R(x) + R(x+1)',merge([r,1],[r,1,1]),false);
-    add('a','Ā','OES gradient','Ā(x+½) = [Rᴼᴱˢ(x)+Rᴼᴱˢ(x+1)]/2',avg);
-    add('g','Gᴼᴱˢ','Balanced change','G(x) = Ā(x+5/2) − Ā(x+½)',merge([avg,1,2],[avg,-1]));
-    add('cd','CΔ','Transverse contrast','CΔ(x,y) = Δ³(x,y) − [Δ³(x,y−1)+Δ³(x,y+1)]/2',cross(d));
-    add('c','C','Contrast change','C(x,y) = CΔ(x,y) − CΔ(x−2,y)',cross(r));
-    add('t','T','Endpoint change','T(x) = Δ³(x+2) − Δ³(x−2) = Rᴼᴱˢ(x) + Rᴼᴱˢ(x+2)',merge([r,1],[r,1,2]));
+    add('r','R','R(x) = S₂'+sub+'(x) − [S₂'+sub+'(x−1)+S₂'+sub+'(x+1)]/2',r,false);
+    add('ro','Rᴼᴱˢ','Rᴼᴱˢ(x) = (−1)ˣ R(x) = Δ³(x) − Δ³(x−2)',r);
+    add('k','K','K(x+½) = R(x) + R(x+1) = [δ₂'+sub+'(x) − δ₂'+sub+'(x−1)]/2, δ₂'+sub+'(x) = S₂'+sub+'(x) − S₂'+sub+'(x+2)',merge([r,1],[r,1,1]),false);
+    add('a','Ā','Ā(x+½) = [Rᴼᴱˢ(x)+Rᴼᴱˢ(x+1)]/2',avg);
+    add('g','Gᴼᴱˢ','G(x) = Ā(x+5/2) − Ā(x+½)',merge([avg,1,2],[avg,-1]));
+    add('cd','CΔ','CΔ(x,y) = Δ³(x,y) − [Δ³(x,y−1)+Δ³(x,y+1)]/2',cross(d));
+    add('c','C','C(x,y) = CΔ(x,y) − CΔ(x−2,y)',cross(r));
+    add('t','T','T(x) = Δ³(x+2) − Δ³(x−2) = Rᴼᴱˢ(x) + Rᴼᴱˢ(x+2)',merge([r,1],[r,1,2]));
   }
   Object.assign(filters,paper);
   function evaluatePaper(name,Z,N,get){
@@ -168,7 +247,7 @@
     const next=samples.find(([index])=>index===last+1);
     return next&&Number.isFinite(next[1])&&next[1]<=0?last:null;
   }
-  const api={paper,evaluatePaper,create,quantities,changes,dripBoundary,filters};
+  const api={chooseGuide,paper,evaluatePaper,create,quantities,changes,dripBoundary,filters};
   host.ZGMassSurface=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
